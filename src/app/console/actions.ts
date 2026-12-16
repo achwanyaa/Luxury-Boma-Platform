@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { adminPath, CONSOLE_HOME_PATH, SIGN_IN_PATH, TWO_FACTOR_PATH } from "@/lib/console/access";
+import { adminPath, CONFIRM_PATH, CONSOLE_HOME_PATH, SIGN_IN_PATH, TWO_FACTOR_PATH } from "@/lib/console/access";
+import { requestOrigin } from "@/lib/console/origin";
+import { passwordProblem } from "@/lib/console/staff-rules";
 import { findAnyStaff, LEADS_PATH, requireStaffAnyLevel } from "@/lib/console/staff";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -89,4 +91,51 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
   redirect(adminPath(SIGN_IN_PATH));
+}
+
+export type ResetState = { sent?: boolean; error?: string } | undefined;
+
+/**
+ * "Forgot your password?": Supabase emails a reset link. The answer is the
+ * same whether or not the address has an account, so it can't be used to
+ * find out who is staff.
+ */
+export async function requestPasswordReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter the email you sign in with." };
+  if (!supabaseConfigured) return { error: "The console is not connected to the database yet." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${await requestOrigin()}${adminPath(CONFIRM_PATH)}`,
+  });
+  if (error?.status === 429) return { error: "Too many reset emails just now. Wait an hour, or ask a super admin for a link." };
+  return { sent: true };
+}
+
+/** The set-password page: a new password, plus the authenticator code when the account has an app. */
+export async function setPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, level, clientId } = await requireStaffAnyLevel();
+  const password = String(formData.get("password") ?? "");
+  const problem = passwordProblem(password, String(formData.get("confirm") ?? ""));
+  if (problem) return { error: problem };
+
+  const factorId = String(formData.get("factorId") ?? "");
+  if (factorId && level !== "aal2") {
+    const code = String(formData.get("code") ?? "").replace(/\s+/g, "");
+    if (!/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code from your authenticator app." };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    if (error) return { error: "That code didn't work. Codes change every 30 seconds, so use the one showing now." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { error: "That's your current password. Choose a new one." };
+    if (error.code === "weak_password") return { error: "Choose a longer or less common password." };
+    return { error: "Couldn't save the password. Open the link again, or ask a super admin for a new one." };
+  }
+
+  // With an app the session is now two-factor; without one, set it up next.
+  if (!factorId) redirect(adminPath(TWO_FACTOR_PATH));
+  redirect(adminPath(clientId ? LEADS_PATH : CONSOLE_HOME_PATH));
 }

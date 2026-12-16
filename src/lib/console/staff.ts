@@ -20,12 +20,7 @@ export type Staff = {
   clientId: string | null;
 };
 
-export const ROLE_LABEL: Record<StaffRole, string> = {
-  lb_admin: "Admin",
-  lb_reviewer: "Reviewer",
-  lb_editor: "Editor",
-  client_staff: "Sales",
-};
+export { ROLE_LABEL } from "./staff-labels";
 
 /** Where a client's sales staff land: they see the leads pipeline and nothing else. */
 export const LEADS_PATH = "/leads";
@@ -173,4 +168,11 @@ export async function requireStaffAnyLevel() {
   const staff = await findAnyStaff(supabase, claims.sub);
   if (!staff) redirect(NOT_STAFF_PATH);
   return { supabase, userId: claims.sub, level: claims.aal, clientId: staff.client_id };
+}
+
+/** For the Staff page and its actions: a LuxuryBoma super admin with two-factor. Anyone else goes to the console home. */
+export async function requireAdmin(): Promise<Staff> {
+  const staff = await requireStaff();
+  if (staff.role !== "lb_admin") redirect(adminPath(CONSOLE_HOME_PATH));
+  return staff;
 }

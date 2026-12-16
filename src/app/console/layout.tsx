@@ -50,6 +50,11 @@ async function StaffNav() {
             Market rates
           </Link>
         )}
+        {staff.role === "lb_admin" && (
+          <Link href={adminPath("/staff")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
+            Staff
+          </Link>
+        )}
       </nav>
       <form action={signOut} className="ml-auto flex items-center gap-3">
         <span className="text-sm text-muted max-sm:hidden">{staff.displayName ?? staff.email}</span>

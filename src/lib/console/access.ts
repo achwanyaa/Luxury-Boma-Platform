@@ -16,6 +16,9 @@ export const LOGIN_ALIASES = ["/login"];
 export const SIGN_IN_PATH = "/sign-in";
 export const TWO_FACTOR_PATH = "/two-factor";
 export const CONSOLE_HOME_PATH = "/";
+/** Where a reset or set-up link lands: it checks the link, then sends the person to set a password. */
+export const CONFIRM_PATH = "/auth/confirm";
+export const SET_PASSWORD_PATH = "/set-password";
 
 /** null: not signed in. aal1: password only. aal2: password and two-factor. */
 export type SessionLevel = "aal1" | "aal2" | null;
@@ -27,7 +30,9 @@ export function sessionLevel(claims: { aal?: unknown } | null | undefined): Sess
 
 /** The path to send the visitor to instead, or null to let the request through. */
 export function consoleRedirect(pathname: string, level: SessionLevel): string | null {
-  if (pathname === SIGN_IN_PATH) return null;
+  if (pathname === SIGN_IN_PATH || pathname === CONFIRM_PATH) return null;
+  // Setting a password needs the session the link created, at any level.
+  if (pathname === SET_PASSWORD_PATH) return level === null ? SIGN_IN_PATH : null;
   if (level === null) return SIGN_IN_PATH;
   if (pathname === TWO_FACTOR_PATH) return null;
   if (level !== "aal2") return TWO_FACTOR_PATH;

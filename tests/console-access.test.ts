@@ -34,6 +34,15 @@ describe("console access (proxy redirect)", () => {
   });
 });
 
+describe("password links", () => {
+  it("let a reset link through before any sign-in, and the set-password page once it has made a session", () => {
+    expect(consoleRedirect("/auth/confirm", null)).toBe(null);
+    expect(consoleRedirect("/set-password", null)).toBe("/sign-in");
+    expect(consoleRedirect("/set-password", "aal1")).toBe(null);
+    expect(consoleRedirect("/set-password", "aal2")).toBe(null);
+  });
+});
+
 describe("console addresses under /admin", () => {
   it("puts every console page under /admin", () => {
     expect(adminPath("/")).toBe("/admin");
