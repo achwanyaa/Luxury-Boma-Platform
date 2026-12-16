@@ -54,8 +54,9 @@ async function Privacy({ params }: PageProps<"/sites/[site]/privacy">) {
       <h2>When you contact us</h2>
       <p>
         If you WhatsApp, call or email us, we receive what you send: usually your name, phone number or email address
-        and what you are looking for. We use it only to answer you, arrange viewings and, if you go ahead, prepare a
-        lease or sale. We keep enquiries that do not lead to a deal for no longer than 12 months, and records of a lease
+        and what you are looking for. Our sales team notes your enquiry (your name, how to reach you, what you need and
+        the next step) in our own system so nobody is forgotten. We use it only to answer you, arrange viewings and, if
+        you go ahead, prepare a lease or sale. We keep enquiries that do not lead to a deal for no longer than 12 months, and records of a lease
         or sale for as long as the law requires.
       </p>
       <p>
@@ -66,7 +67,10 @@ async function Privacy({ params }: PageProps<"/sites/[site]/privacy">) {
       <h2>Who else handles it</h2>
       <ul>
         <li>Vercel Inc. hosts the website (servers outside Kenya, including in the United States).</li>
-        <li>Supabase Inc. stores our listings, photos and videos (servers in the European Union).</li>
+        <li>
+          Supabase Inc. stores our listings, photos, videos and our sales team&apos;s enquiry notes (servers in the European
+          Union). LuxuryBoma runs this for us and can see these notes only to keep the system working.
+        </li>
         <li>WhatsApp (Meta) and Google (Gmail) carry the messages you choose to send us.</li>
       </ul>
       <p>

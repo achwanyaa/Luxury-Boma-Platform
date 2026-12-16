@@ -114,3 +114,11 @@ h2 {
     transparent 12px
   );
 }
+
+.leaflet-container {
+  font-family: var(--font-plex), system-ui, sans-serif;
+  background: #0f1d33;
+}
+.leaflet-popup-content a {
+  font-weight: 700;
+}

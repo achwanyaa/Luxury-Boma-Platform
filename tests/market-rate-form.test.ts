@@ -44,3 +44,22 @@ describe("market rate form", () => {
     expect(readRateForm(form).active).toBe("true");
   });
 });
+
+describe("market rate form: yields and growth", () => {
+  it("needs a property type for a yield, and allows falling prices", () => {
+    const noType = validateRate(base({ kind: "rental_yield", rate_low: "6.4", rate_high: "" }), TODAY);
+    expect(noType.ok).toBe(false);
+    if (!noType.ok) expect(noType.errors.property_type).toBeDefined();
+
+    const falling = validateRate(base({ kind: "price_growth", property_type: "apartment", rate_low: "-2", rate_high: "" }), TODAY);
+    expect(falling.ok && [falling.values.rate_low, falling.values.property_type]).toEqual([-2, "apartment"]);
+
+    const negativeRent = validateRate(base({ rate_low: "-2" }), TODAY);
+    expect(negativeRent.ok).toBe(false);
+  });
+
+  it("drops a property type from a rate that doesn't take one", () => {
+    const result = validateRate(base({ property_type: "house" }), TODAY);
+    expect(result.ok && result.values.property_type).toBeNull();
+  });
+});

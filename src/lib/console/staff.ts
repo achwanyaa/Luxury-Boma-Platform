@@ -16,14 +16,19 @@ export type Staff = {
   email: string | null;
   role: StaffRole;
   displayName: string | null;
+  /** Set for a client's own staff (their sales team); null for LuxuryBoma staff. */
+  clientId: string | null;
 };
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
   lb_admin: "Admin",
   lb_reviewer: "Reviewer",
   lb_editor: "Editor",
-  client_staff: "Client staff",
+  client_staff: "Sales",
 };
+
+/** Where a client's sales staff land: they see the leads pipeline and nothing else. */
+export const LEADS_PATH = "/leads";
 
 /** Sign-in page reason shown to an account that is not LuxuryBoma staff. */
 export const NOT_STAFF_PATH = `${adminPath(SIGN_IN_PATH)}?reason=not-staff`;
@@ -46,6 +51,23 @@ export async function findLbStaff(supabase: Client, userId: string) {
   return data;
 }
 
+/**
+ * Any active staff row for the user: LuxuryBoma first, else a client's sales
+ * team. Used where both may enter (sign-in, two-factor, the leads pipeline).
+ */
+export async function findAnyStaff(supabase: Client, userId: string) {
+  const { data, error } = await supabase
+    .from("staff_members")
+    .select("role, display_name, client_id")
+    .eq("user_id", userId)
+    .eq("active", true)
+    .order("client_id", { ascending: true, nullsFirst: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`Could not read the staff record: ${error.message}`);
+  return data;
+}
+
 async function verifiedClaims(supabase: Client) {
   const { data } = await supabase.auth.getClaims();
   return data?.claims ?? null;
@@ -62,13 +84,39 @@ export async function requireStaff(): Promise<Staff> {
   if (claims.aal !== "aal2") redirect(adminPath(TWO_FACTOR_PATH));
 
   const staff = await findLbStaff(supabase, claims.sub);
-  if (!staff) redirect(NOT_STAFF_PATH);
+  if (!staff) {
+    // A client's sales staff belong in the leads pipeline, not here.
+    if (await findAnyStaff(supabase, claims.sub)) redirect(adminPath(LEADS_PATH));
+    redirect(NOT_STAFF_PATH);
+  }
 
   return {
     userId: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     role: staff.role,
     displayName: staff.display_name,
+    clientId: null,
+  };
+}
+
+/**
+ * For the leads pipeline: LuxuryBoma staff or a client's sales staff, signed
+ * in with two-factor. Row-level security limits sales staff to their client.
+ */
+export async function requireSalesAccess(): Promise<Staff> {
+  const supabase = await createClient();
+  const claims = await verifiedClaims(supabase);
+  if (!claims) redirect(adminPath(SIGN_IN_PATH));
+  if (claims.aal !== "aal2") redirect(adminPath(TWO_FACTOR_PATH));
+
+  const staff = await findAnyStaff(supabase, claims.sub);
+  if (!staff) redirect(NOT_STAFF_PATH);
+  return {
+    userId: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : null,
+    role: staff.role,
+    displayName: staff.display_name,
+    clientId: staff.client_id,
   };
 }
 
@@ -81,13 +129,14 @@ export async function getStaff(): Promise<Staff | null> {
   const supabase = await createClient();
   const claims = await verifiedClaims(supabase);
   if (!claims || claims.aal !== "aal2") return null;
-  const staff = await findLbStaff(supabase, claims.sub);
+  const staff = await findAnyStaff(supabase, claims.sub);
   if (!staff) return null;
   return {
     userId: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     role: staff.role,
     displayName: staff.display_name,
+    clientId: staff.client_id,
   };
 }
 
@@ -101,8 +150,9 @@ export async function getTwoFactorStep(): Promise<TwoFactorStep> {
   const supabase = await createClient();
   const claims = await verifiedClaims(supabase);
   if (!claims) redirect(adminPath(SIGN_IN_PATH));
-  if (!(await findLbStaff(supabase, claims.sub))) redirect(NOT_STAFF_PATH);
-  if (claims.aal === "aal2") redirect(adminPath(CONSOLE_HOME_PATH));
+  const staff = await findAnyStaff(supabase, claims.sub);
+  if (!staff) redirect(NOT_STAFF_PATH);
+  if (claims.aal === "aal2") redirect(adminPath(staff.client_id ? LEADS_PATH : CONSOLE_HOME_PATH));
 
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw new Error(`Could not read two-factor settings: ${error.message}`);
@@ -120,6 +170,7 @@ export async function requireStaffAnyLevel() {
   const supabase = await createClient();
   const claims = await verifiedClaims(supabase);
   if (!claims) redirect(adminPath(SIGN_IN_PATH));
-  if (!(await findLbStaff(supabase, claims.sub))) redirect(NOT_STAFF_PATH);
-  return { supabase, userId: claims.sub, level: claims.aal };
+  const staff = await findAnyStaff(supabase, claims.sub);
+  if (!staff) redirect(NOT_STAFF_PATH);
+  return { supabase, userId: claims.sub, level: claims.aal, clientId: staff.client_id };
 }

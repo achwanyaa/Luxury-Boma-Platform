@@ -28,7 +28,7 @@ async function NotStaffNotice({ searchParams }: Pick<PageProps<"/console/sign-in
   if (reason !== "not-staff") return null;
   return (
     <div role="alert" className={`${ui.error} flex flex-col items-start gap-1`}>
-      <p>The account you&apos;re signed in with is not a LuxuryBoma staff account.</p>
+      <p>The account you&apos;re signed in with is not a staff account. Ask LuxuryBoma to add you.</p>
       <form action={signOut}>
         <button type="submit" className={ui.linkButton}>
           Sign out

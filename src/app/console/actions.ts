@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { adminPath, CONSOLE_HOME_PATH, SIGN_IN_PATH, TWO_FACTOR_PATH } from "@/lib/console/access";
-import { findLbStaff, requireStaffAnyLevel } from "@/lib/console/staff";
+import { findAnyStaff, LEADS_PATH, requireStaffAnyLevel } from "@/lib/console/staff";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,11 +33,11 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return fail("Could not sign in just now. Try again in a minute.");
   }
 
-  if (!(await findLbStaff(supabase, data.user.id))) {
+  if (!(await findAnyStaff(supabase, data.user.id))) {
     // Local scope: leave the person's other sessions (a buyer account on a
     // client portal, say) alone.
     await supabase.auth.signOut({ scope: "local" });
-    return fail("This account is not a LuxuryBoma staff account.");
+    return fail("This account is not a staff account.");
   }
 
   redirect(adminPath(TWO_FACTOR_PATH));
@@ -70,7 +70,7 @@ export async function startEnrolment(): Promise<EnrolState> {
 
 /** Step 2: the 6-digit code. Confirms a new app or checks an existing one. */
 export async function verifyCode(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireStaffAnyLevel();
+  const { supabase, clientId } = await requireStaffAnyLevel();
 
   const factorId = String(formData.get("factorId") ?? "");
   const code = String(formData.get("code") ?? "").replace(/\s+/g, "");
@@ -82,7 +82,7 @@ export async function verifyCode(_prev: FormState, formData: FormData): Promise<
     return { error: "That code didn't work. Codes change every 30 seconds, so use the one showing now." };
   }
 
-  redirect(adminPath(CONSOLE_HOME_PATH));
+  redirect(adminPath(clientId ? LEADS_PATH : CONSOLE_HOME_PATH));
 }
 
 export async function signOut() {

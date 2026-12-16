@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { RATE_KIND_LABEL, type RateInput, type RateKind } from "@/lib/console/market-rate-form";
+import { RATE_KIND_LABEL, RATE_PROPERTY_TYPES, TYPED_KINDS, type RateInput, type RateKind } from "@/lib/console/market-rate-form";
 import { ui } from "../ui";
 import { deleteRate, saveRate } from "./actions";
 
@@ -22,7 +22,19 @@ export function RateForm({ initial, canEdit }: { initial: RateInput; canEdit: bo
       <label className={`${ui.field} col-span-2 md:col-span-1`}>
         <span className={ui.label}>{kind.label}</span>
         <input name="label" defaultValue={values.label} disabled={!canEdit} className={ui.input} />
+        {TYPED_KINDS.includes(values.kind as RateKind) ? (
+          <select name="property_type" defaultValue={values.property_type || "apartment"} disabled={!canEdit} className={`${ui.input} mt-1`}>
+            {RATE_PROPERTY_TYPES.map((t) => (
+              <option key={t} value={t}>
+                For {t === "apartment" ? "apartments" : t === "house" ? "houses" : "godowns"}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input type="hidden" name="property_type" value="" />
+        )}
         {err("label")}
+        {err("property_type")}
       </label>
       <label className={ui.field}>
         <span className={ui.label}>Low</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatMoney, monthlyRepayment, rentEstimate } from "@/lib/portal/money";
+import { formatMoney, monthlyRepayment, projectInvestment, rentEstimate } from "@/lib/portal/money";
 
 // Estimates on the property page: godown rent by the square foot, and a
 // mortgage repayment. Both say plainly that they are estimates and where
@@ -15,6 +15,9 @@ const input =
 const labelText = "text-[11px] font-semibold tracking-[1.2px] text-night-muted uppercase";
 
 const kes = (n: number) => formatMoney(Math.round(n), "KES");
+/** "KES 14.6M": short enough for a table on a phone. */
+const kesShort = (n: number) =>
+  `KES ${new Intl.NumberFormat("en-KE", { notation: "compact", maximumFractionDigits: Math.abs(n) >= 1e6 ? 2 : 0 }).format(n)}`;
 const rateText = (r: { low: number; high: number }, unit: string) =>
   r.low === r.high ? `${r.low}${unit}` : `${r.low}–${r.high}${unit}`;
 const month = (iso: string) =>
@@ -177,6 +180,103 @@ export function MortgageCalculator({ price, banks }: { price: number; banks: Rat
       <p className="text-xs leading-5 text-night-muted">
         An estimate only, not an offer or the actual price of a loan. Your bank sets your rate, fees and term after
         assessing you. Rate: the bank&apos;s average mortgage rate, from <Source rate={bank} />.
+      </p>
+    </section>
+  );
+}
+
+const HORIZONS = [1, 2, 3, 4, 5, 10];
+
+/**
+ * For apartments and houses for sale: what the home might be worth and earn
+ * over 1 to 10 years. Yield and growth start at the researched averages for
+ * the type, and the buyer can change both.
+ */
+export function InvestmentProjection({
+  price,
+  kind,
+  rentalYield,
+  priceGrowth,
+}: {
+  price: number;
+  /** "apartment" or "house", for the wording. */
+  kind: string;
+  rentalYield: RateOption;
+  priceGrowth: RateOption;
+}) {
+  const id = useId();
+  const [yieldText, setYieldText] = useState(String(rentalYield.low));
+  const [growthText, setGrowthText] = useState(String(priceGrowth.low));
+  const y = Number(yieldText);
+  const g = Number(growthText);
+  const valid = Number.isFinite(y) && Number.isFinite(g) && y >= 0 && y < 50 && g > -50 && g < 50;
+  const rows = valid ? projectInvestment(price, y, g, HORIZONS) : [];
+  const sameSource = rentalYield.source === priceGrowth.source;
+
+  return (
+    <section className={box} aria-labelledby={`${id}-title`}>
+      <div className="flex flex-col gap-1">
+        <h2 id={`${id}-title`} className="text-[20px] font-bold text-white">
+          As an investment
+        </h2>
+        <p className="text-sm leading-[21px] text-night-muted">
+          What this {kind} might be worth, and earn if you let it, at the average for its type in Nairobi.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="flex flex-col gap-1">
+          <span className={labelText}>Rent a year, % of value</span>
+          <input inputMode="decimal" value={yieldText} onChange={(e) => setYieldText(e.target.value)} className={input} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={labelText}>Price growth a year, %</span>
+          <input inputMode="decimal" value={growthText} onChange={(e) => setGrowthText(e.target.value)} className={input} />
+        </label>
+      </div>
+      {valid ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm tabular-nums" aria-live="polite">
+            <thead>
+              <tr className="text-[11px] tracking-[1.2px] text-night-muted uppercase">
+                <th className="py-2 pr-3 font-semibold">After</th>
+                <th className="py-2 pr-3 font-semibold">Worth</th>
+                <th className="py-2 pr-3 font-semibold">Rent earned</th>
+                <th className="py-2 font-semibold">Gain</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.years} className="border-t border-night-line">
+                  <td className="py-2 pr-3 whitespace-nowrap text-night-soft">
+                    {r.years} {r.years === 1 ? "year" : "years"}
+                  </td>
+                  <td className="py-2 pr-3 font-semibold whitespace-nowrap text-white" title={kes(r.value)}>
+                    {kesShort(r.value)}
+                  </td>
+                  <td className="py-2 pr-3 whitespace-nowrap text-night-soft" title={kes(r.rentToDate)}>
+                    {kesShort(r.rentToDate)}
+                  </td>
+                  <td className="py-2 font-semibold whitespace-nowrap text-white" title={kes(r.gain)}>
+                    {kesShort(r.gain)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-sm text-night-amber">Enter a yield from 0 to 50% and a growth rate between -50% and 50%.</p>
+      )}
+      <p className="text-xs leading-5 text-night-muted">
+        An illustration, not a forecast or financial advice: prices and rents can fall as well as rise. Rent is before
+        tax, service charge, repairs and empty months. Starting figures ({rentalYield.label}): average rental yield{" "}
+        {rentalYield.low}% and price growth {priceGrowth.low}% a year, from{" "}
+        {sameSource ? <Source rate={rentalYield} /> : (
+          <>
+            <Source rate={rentalYield} /> and <Source rate={priceGrowth} />
+          </>
+        )}
+        .
       </p>
     </section>
   );

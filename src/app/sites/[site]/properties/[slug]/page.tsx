@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AreaMap } from "@/components/portal/AreaMap";
 import { BigFigure } from "@/components/portal/BigFigure";
 import { BookingForm } from "@/components/portal/BookingForm";
-import { MortgageCalculator, RentCalculator, type RateOption } from "@/components/portal/Calculators";
+import { InvestmentProjection, MortgageCalculator, RentCalculator, type RateOption } from "@/components/portal/Calculators";
 import { FxNote } from "@/components/portal/Currency";
 import { VerdictTag } from "@/components/portal/FitBits";
 import { Gallery } from "@/components/portal/Gallery";
@@ -166,9 +167,14 @@ function Estimates({ property, rates }: { property: PortalProperty; rates: Marke
   const banks = rates.filter((r) => r.kind === "mortgage_rate").map(toOption);
   const ownRate = lease?.price && area && lease.currency === "KES" ? rentPerSqFt(lease.price, lease.period, area) : null;
 
+  const forType = (kind: MarketRate["kind"]) => rates.find((r) => r.kind === kind && r.propertyType === property.type);
+  const rentalYield = forType("rental_yield");
+  const priceGrowth = forType("price_growth");
+
   const rent = property.type === "godown" && lease && (rentRates.length > 0 || ownRate);
   const mortgage = sale?.price && sale.currency === "KES" && banks.length > 0;
-  if (!rent && !mortgage) return null;
+  const invest = property.type !== "godown" && sale?.price && sale.currency === "KES" && rentalYield && priceGrowth;
+  if (!rent && !mortgage && !invest) return null;
   return (
     <section className="flex flex-col gap-6 pt-6" aria-label="Estimates">
       <div className="flex flex-col gap-2">
@@ -186,6 +192,14 @@ function Estimates({ property, rates }: { property: PortalProperty; rates: Marke
           />
         )}
         {mortgage && <MortgageCalculator price={sale.price!} banks={banks} />}
+        {invest && (
+          <InvestmentProjection
+            price={sale.price!}
+            kind={typeWord(property)}
+            rentalYield={toOption(rentalYield!)}
+            priceGrowth={toOption(priceGrowth!)}
+          />
+        )}
       </div>
     </section>
   );
@@ -289,6 +303,18 @@ async function PropertyDetails({ params }: Pick<Props, "params">) {
             <p className="text-sm text-night-muted">
               {property.floorPlans.length === 1 ? "The floor plan is" : "The floor plans are"} in the gallery, after the photos.
             </p>
+          )}
+          {property.areaPoint && (
+            <div className="flex flex-col gap-3 pt-6">
+              <span className={`${eyebrow} text-night-muted`}>The area</span>
+              <AreaMap
+                points={[{ ...property.areaPoint, label: property.areaLabel ?? property.name }]}
+                className="h-[300px] w-full"
+              />
+              <p className="text-sm text-night-muted">
+                {location || "The circle shows the area"}. We share the exact location when you book a viewing.
+              </p>
+            </div>
           )}
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">

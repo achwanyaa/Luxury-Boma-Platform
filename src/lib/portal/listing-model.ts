@@ -69,7 +69,8 @@ export type PortalProperty = {
   name: string;
   areaLabel: string | null;
   near: string | null;
-  address: string | null;
+  /** The area's centre, rounded to about a kilometre. Never the exact spot. */
+  areaPoint: { lat: number; lng: number } | null;
   siteVisitedOn: string | null;
   publishedAt: string | null;
   offers: Offer[];
@@ -185,6 +186,16 @@ export function shownFact(property: PortalProperty, key: string): Fact | undefin
 export function floorArea(property: PortalProperty): number | null {
   const fact = factByKey(property, property.type === "godown" ? "floor_area" : "built_up_area");
   return typeof fact?.value === "number" ? fact.value : null;
+}
+
+/**
+ * A map point rounded to two decimal places (about 1.1 km at Nairobi's
+ * latitude), so the public map shows an area and never the building.
+ */
+export function roundedPoint(lat: number | null, lng: number | null): { lat: number; lng: number } | null {
+  if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return { lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100 };
 }
 
 /** A home's bedroom count, when recorded. */

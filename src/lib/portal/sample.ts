@@ -79,7 +79,7 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     name: "Godown A1",
     areaLabel: "Mombasa Road, Nairobi",
     near: "near Syokimau",
-    address: "Mombasa Road, Nairobi",
+    areaPoint: { lat: -1.38, lng: 36.93 },
     siteVisitedOn: "2026-10-21",
     publishedAt: "2026-10-25T09:00:00Z",
     offers: [
@@ -124,7 +124,7 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     name: "Godown A2",
     areaLabel: "Mombasa Road, Nairobi",
     near: "near Syokimau",
-    address: "Mombasa Road, Nairobi",
+    areaPoint: { lat: -1.39, lng: 36.93 },
     siteVisitedOn: "2026-10-21",
     publishedAt: "2026-10-26T09:00:00Z",
     offers: [
@@ -170,7 +170,7 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     name: "Godown B1",
     areaLabel: "Athi River, Machakos",
     near: "off Namanga Road",
-    address: "Athi River, Machakos",
+    areaPoint: { lat: -1.45, lng: 36.98 },
     siteVisitedOn: "2026-11-02",
     publishedAt: "2026-11-04T09:00:00Z",
     offers: [
@@ -206,7 +206,7 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     name: "Two-bedroom apartment, Kilimani",
     areaLabel: "Kilimani, Nairobi",
     near: "off Argwings Kodhek Road",
-    address: "Kilimani, Nairobi",
+    areaPoint: { lat: -1.29, lng: 36.79 },
     siteVisitedOn: "2026-11-10",
     publishedAt: "2026-11-12T09:00:00Z",
     offers: [
@@ -253,7 +253,7 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     name: "Four-bedroom house, Ruiru",
     areaLabel: "Ruiru, Kiambu",
     near: "near Kamakis",
-    address: "Ruiru, Kiambu",
+    areaPoint: { lat: -1.15, lng: 36.96 },
     siteVisitedOn: "2026-11-15",
     publishedAt: "2026-11-16T09:00:00Z",
     offers: [

@@ -2,7 +2,11 @@
 // godown rents and bank mortgage rates that the portal's calculators use.
 // Unit-tested. The database enforces the same rules.
 
-export const RATE_KINDS = ["godown_rent_sqft", "mortgage_rate"] as const;
+export const RATE_KINDS = ["godown_rent_sqft", "mortgage_rate", "rental_yield", "price_growth"] as const;
+
+/** Yield and growth figures belong to one kind of property. */
+export const TYPED_KINDS: readonly RateKind[] = ["rental_yield", "price_growth"];
+export const RATE_PROPERTY_TYPES = ["apartment", "house", "godown"] as const;
 export type RateKind = (typeof RATE_KINDS)[number];
 
 export const RATE_KIND_LABEL: Record<RateKind, { title: string; unit: string; label: string; help: string }> = {
@@ -18,15 +22,28 @@ export const RATE_KIND_LABEL: Record<RateKind, { title: string; unit: string; la
     label: "Bank",
     help: "Each bank's average mortgage rate. The mortgage estimate lets a buyer pick a bank.",
   },
+  rental_yield: {
+    title: "Rental yields",
+    unit: "% of value a year",
+    label: "Market",
+    help: "Average yearly rent as a share of value, per property type. The investment projection starts from it (first shown row per type).",
+  },
+  price_growth: {
+    title: "Price growth",
+    unit: "% a year",
+    label: "Market",
+    help: "Average yearly change in prices, per property type; may be negative. The investment projection starts from it (first shown row per type).",
+  },
 };
 
-export const RATE_FIELDS = ["id", "kind", "label", "rate_low", "rate_high", "source", "source_url", "as_of", "sort_order", "active"] as const;
+export const RATE_FIELDS = ["id", "kind", "property_type", "label", "rate_low", "rate_high", "source", "source_url", "as_of", "sort_order", "active"] as const;
 export type RateField = (typeof RATE_FIELDS)[number];
 export type RateInput = Record<RateField, string>;
 export type RateErrors = Partial<Record<RateField, string>>;
 
 export type RateValues = {
   kind: RateKind;
+  property_type: string | null;
   label: string;
   rate_low: number;
   rate_high: number;
@@ -66,14 +83,20 @@ export function validateRate(input: RateInput, today: string): { ok: true; value
   const errors: RateErrors = {};
   if (input.id !== "" && !UUID_RULE.test(input.id)) errors.id = "This rate can't be found. Reload the page.";
   if (!(RATE_KINDS as readonly string[]).includes(input.kind)) errors.kind = "Choose godown rent or mortgage rate.";
+  const typed = TYPED_KINDS.includes(input.kind as RateKind);
+  if (typed && !(RATE_PROPERTY_TYPES as readonly string[]).includes(input.property_type)) {
+    errors.property_type = "Choose apartment, house or godown.";
+  }
   if (input.label === "") errors.label = "Name the area or bank.";
   else if (input.label.length > 80) errors.label = "Keep it under 80 characters.";
 
   const low = number(input.rate_low);
   // A single rate (a bank's average) leaves "high" blank: it is the same as low.
   const high = input.rate_high === "" ? low : number(input.rate_high);
-  if (low === null || low < 0) errors.rate_low = "Enter a rate of 0 or more.";
-  if (high === null || high < 0) errors.rate_high = "Enter a rate of 0 or more, or leave it blank.";
+  // Prices can fall: growth may be negative. Nothing else may.
+  const floor = input.kind === "price_growth" ? -99 : 0;
+  if (low === null || low < floor) errors.rate_low = floor < 0 ? "Enter a rate above -100." : "Enter a rate of 0 or more.";
+  if (high === null || high < floor) errors.rate_high = "Enter a valid rate, or leave it blank.";
   if (low !== null && high !== null && high < low) errors.rate_high = "The high end can't be below the low end.";
   if (input.kind === "mortgage_rate" && high !== null && high > 60) errors.rate_high = "That's above 60% a year. Check the figure.";
 
@@ -90,6 +113,7 @@ export function validateRate(input: RateInput, today: string): { ok: true; value
     ok: true,
     values: {
       kind: input.kind as RateKind,
+      property_type: typed ? input.property_type : null,
       label: input.label,
       rate_low: low!,
       rate_high: high!,

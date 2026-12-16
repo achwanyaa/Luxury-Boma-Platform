@@ -93,6 +93,9 @@ beforeAll(async () => {
     insert into public.saved_properties (buyer_id, client_id, property_id) values
       ('${BUYER_A}', '${A}', '${A_LIVE}'),
       ('${BUYER_B}', '${B}', '${B_LIVE}');
+    insert into public.enquiries (client_id, property_id, name, contact) values
+      ('${A}', '${A_LIVE}', 'Enquirer of A', '+254700000011'),
+      ('${B}', '${B_LIVE}', 'Enquirer of B', '+254700000012');
     insert into public.events (client_id, property_id, type) values
       ('${A}', '${A_LIVE}', 'dossier_view'),
       ('${B}', '${B_LIVE}', 'dossier_view');
@@ -114,7 +117,7 @@ const stranger = user("99999999-0000-4000-8000-000000000000");
 const CLIENT_TABLES = [
   "clients", "properties", "spaces", "spec_values", "spec_value_history", "documents", "media",
   "listings", "leads", "saved_properties", "fit_results", "bookings", "correction_requests",
-  "events", "audit_log",
+  "events", "enquiries", "audit_log",
 ];
 
 describe("every table is walled", () => {
@@ -148,7 +151,7 @@ describe("one client cannot read another client's data", () => {
     expect(await visibleRows(table, A, staffB)).toBe(await visibleRows(table, A, stranger));
   });
 
-  it.each(["clients", "leads", "saved_properties", "fit_results", "bookings", "correction_requests", "events", "audit_log"])(
+  it.each(["clients", "leads", "saved_properties", "fit_results", "bookings", "correction_requests", "events", "enquiries", "audit_log"])(
     "a stranger sees no client rows at all in %s",
     async (table) => {
       expect(await visibleRows(table, A, stranger)).toBe(0);

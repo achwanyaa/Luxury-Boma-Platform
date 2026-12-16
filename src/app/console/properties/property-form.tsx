@@ -173,12 +173,22 @@ function Fields({
 
       <fieldset className={section}>
         <legend className={`${ui.h2} float-left mb-1 w-full`}>Location</legend>
-        {field("address", "Address", text("address", { placeholder: "Plot, road, town" }))}
+        {field("address", "Address", text("address", { placeholder: "Plot, road, town" }), "For staff only. The portal never shows it.")}
         <div className={group}>
           {field("area_label", "Area", text("area_label", { placeholder: "Ruiru" }), "Shown on listing cards and the area filter.")}
           {field("near", "Near", text("near", { placeholder: "Off the Eastern Bypass" }))}
-          {field("latitude", "Latitude", text("latitude", { inputMode: "decimal", placeholder: "-1.1450" }))}
-          {field("longitude", "Longitude", text("longitude", { inputMode: "decimal", placeholder: "36.9600" }))}
+          {field(
+            "latitude",
+            "Latitude",
+            text("latitude", { inputMode: "decimal", placeholder: "-1.1450" }),
+            "For the area map. In Google Maps, long-press the spot and copy the two numbers.",
+          )}
+          {field(
+            "longitude",
+            "Longitude",
+            text("longitude", { inputMode: "decimal", placeholder: "36.9600" }),
+            "The portal rounds both to about 1 km and draws a circle, never the exact spot.",
+          )}
         </div>
       </fieldset>
 

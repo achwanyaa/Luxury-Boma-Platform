@@ -7,6 +7,7 @@ import {
   availabilityText,
   formatPrice,
   isPropertyType,
+  roundedPoint,
   type Fact,
   type PortalProperty,
   type SpecGroup,
@@ -32,7 +33,7 @@ function sampleListingsEnabled() {
 }
 
 const PROPERTY_SELECT = `
-  id, slug, reference, name, property_type, area_label, near, address, site_visited_on, published_at,
+  id, slug, reference, name, property_type, area_label, near, area_lat, area_lng, site_visited_on, published_at,
   listings ( deal, price, currency, price_period, price_on_request, available_from, availability_note, description, status ),
   spec_values ( spec_key, space_id, display_value, value_number, value_boolean, label, method, source, checked_on ),
   media ( kind, url, file_path, caption, is_main, sort_order )
@@ -117,7 +118,7 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
         name: row.name,
         areaLabel: row.area_label,
         near: row.near,
-        address: row.address,
+        areaPoint: roundedPoint(row.area_lat, row.area_lng),
         siteVisitedOn: row.site_visited_on,
         publishedAt: row.published_at,
         offers,
@@ -212,8 +213,12 @@ export async function getIndustries(siteSlug: string): Promise<Industry[]> {
 
 export const marketRatesTag = "market-rates";
 
+const RATE_KINDS = ["godown_rent_sqft", "mortgage_rate", "rental_yield", "price_growth"] as const;
+
 export type MarketRate = {
-  kind: "godown_rent_sqft" | "mortgage_rate";
+  kind: (typeof RATE_KINDS)[number];
+  /** Set for yield and growth figures: the kind of property they describe. */
+  propertyType: string | null;
   label: string;
   low: number;
   high: number;
@@ -231,16 +236,17 @@ export async function getMarketRates(): Promise<MarketRate[]> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("market_rates")
-    .select("kind, label, rate_low, rate_high, source, source_url, as_of, sort_order")
+    .select("kind, property_type, label, rate_low, rate_high, source, source_url, as_of, sort_order")
     .eq("active", true)
     .order("sort_order");
   // Rates are a nice-to-have: a failed read (or the table not created yet)
   // hides the calculators rather than breaking the page.
   if (error) return [];
   return (data ?? [])
-    .filter((r) => r.kind === "godown_rent_sqft" || r.kind === "mortgage_rate")
+    .filter((r) => (RATE_KINDS as readonly string[]).includes(r.kind))
     .map((r) => ({
       kind: r.kind as MarketRate["kind"],
+      propertyType: r.property_type,
       label: r.label,
       low: Number(r.rate_low),
       high: Number(r.rate_high),

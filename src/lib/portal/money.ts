@@ -61,3 +61,22 @@ export function monthlyRepayment(principal: number, yearlyRatePercent: number, y
   if (r <= 0) return principal / n;
   return (principal * r) / (1 - (1 + r) ** -n);
 }
+
+export type ProjectionRow = { years: number; value: number; rentToDate: number; gain: number };
+
+/**
+ * What a home bought at `price` might be worth after each number of years if
+ * prices grow at `growthPercent` a year, and the rent it might earn on the way
+ * at `yieldPercent` of its value each year (before tax and costs). Gain is the
+ * change in value plus the rent.
+ */
+export function projectInvestment(price: number, yieldPercent: number, growthPercent: number, horizons: number[]): ProjectionRow[] {
+  const g = growthPercent / 100;
+  const y = yieldPercent / 100;
+  return horizons.map((years) => {
+    let rent = 0;
+    for (let k = 0; k < years; k++) rent += price * (1 + g) ** k * y;
+    const value = price * (1 + g) ** years;
+    return { years, value, rentToDate: rent, gain: value - price + rent };
+  });
+}

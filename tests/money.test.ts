@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convert, formatMoney, monthlyRepayment, rentEstimate, rentPerSqFt, type FxRates } from "../src/lib/portal/money";
+import { convert, formatMoney, monthlyRepayment, projectInvestment, rentEstimate, rentPerSqFt, type FxRates } from "../src/lib/portal/money";
 
 const RATES: FxRates = { KES: 1, USD: 0.0077, EUR: 0.0066, GBP: 0.0058, AED: 0.0284 };
 
@@ -37,5 +37,22 @@ describe("money", () => {
     expect(monthlyRepayment(1_200_000, 0, 10)).toBe(10000);
     expect(monthlyRepayment(0, 12, 20)).toBe(0);
     expect(monthlyRepayment(1_000_000, 12, 0)).toBe(0);
+  });
+});
+
+describe("investment projection", () => {
+  it("grows value and adds up rent on the value each year", () => {
+    const [one, two] = projectInvestment(10_000_000, 6, 5, [1, 2]);
+    expect(one.value).toBeCloseTo(10_500_000);
+    expect(one.rentToDate).toBeCloseTo(600_000);
+    expect(one.gain).toBeCloseTo(1_100_000);
+    expect(two.value).toBeCloseTo(11_025_000);
+    expect(two.rentToDate).toBeCloseTo(600_000 + 630_000);
+  });
+
+  it("shows a loss in value when prices fall", () => {
+    const [row] = projectInvestment(10_000_000, 0, -2, [1]);
+    expect(row.value).toBeCloseTo(9_800_000);
+    expect(row.gain).toBeCloseTo(-200_000);
   });
 });

@@ -24,7 +24,7 @@ async function Rates() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("market_rates")
-    .select("id, kind, label, rate_low, rate_high, source, source_url, as_of, sort_order, active")
+    .select("id, kind, property_type, label, rate_low, rate_high, source, source_url, as_of, sort_order, active")
     .order("sort_order");
   const rows = data ?? [];
   const today = new Date().toISOString().slice(0, 10);
@@ -55,7 +55,9 @@ async function Rates() {
             ))}
             {canEdit && (
               <div className="flex flex-col gap-2 rounded-control bg-lb-tint/50 p-3">
-                <span className="text-sm font-bold text-lb-deep">Add {kind === "mortgage_rate" ? "a bank" : "an area"}</span>
+                <span className="text-sm font-bold text-lb-deep">
+                  Add {kind === "mortgage_rate" ? "a bank" : kind === "godown_rent_sqft" ? "an area" : "a figure"}
+                </span>
                 <RateForm
                   initial={rateToInput({ kind, as_of: today, sort_order: next, active: true })}
                   canEdit

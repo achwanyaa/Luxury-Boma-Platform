@@ -14,6 +14,7 @@ import {
   whatsappLink,
 } from "@/lib/portal/listing-model";
 import { FxNote } from "@/components/portal/Currency";
+import { MapToggle } from "@/components/portal/MapToggle";
 import { checkFit } from "@/lib/portal/fit";
 import { getIndustries, getPortalListings } from "@/lib/portal/listings";
 import { getSite } from "@/lib/sites";
@@ -66,6 +67,14 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
 
       <section className={`${wrap} pb-16`}>
         <FxNote className="pb-4" />
+        <div className="pb-6">
+          <MapToggle
+            points={results
+              .filter((p) => p.areaPoint)
+              .map((p) => ({ ...p.areaPoint!, label: p.name, href: `/properties/${p.slug}` }))}
+            missing={results.filter((p) => !p.areaPoint).length}
+          />
+        </div>
         {results.length > 0 ? (
           results.map((property) => (
             <ListingRow

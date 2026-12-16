@@ -36,12 +36,20 @@ async function StaffNav() {
   return (
     <>
       <nav className="flex items-center gap-1">
-        <Link href={adminPath("/properties")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
-          Properties
+        {/* A client's sales team sees the leads pipeline only. */}
+        {!staff.clientId && (
+          <Link href={adminPath("/properties")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
+            Properties
+          </Link>
+        )}
+        <Link href={adminPath("/leads")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
+          Leads
         </Link>
-        <Link href={adminPath("/market-rates")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
-          Market rates
-        </Link>
+        {!staff.clientId && (
+          <Link href={adminPath("/market-rates")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
+            Market rates
+          </Link>
+        )}
       </nav>
       <form action={signOut} className="ml-auto flex items-center gap-3">
         <span className="text-sm text-muted max-sm:hidden">{staff.displayName ?? staff.email}</span>

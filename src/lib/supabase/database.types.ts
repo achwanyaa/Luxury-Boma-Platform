@@ -330,6 +330,81 @@ export type Database = {
           },
         ]
       }
+      enquiries: {
+        Row: {
+          assigned_to: string | null
+          channel: string
+          client_id: string
+          closed_at: string | null
+          contact: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          interest: string | null
+          lost_reason: string | null
+          name: string
+          next_step: string | null
+          next_step_on: string | null
+          notes: string | null
+          property_id: string | null
+          stage: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          channel?: string
+          client_id: string
+          closed_at?: string | null
+          contact?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          interest?: string | null
+          lost_reason?: string | null
+          name: string
+          next_step?: string | null
+          next_step_on?: string | null
+          notes?: string | null
+          property_id?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          channel?: string
+          client_id?: string
+          closed_at?: string | null
+          contact?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          interest?: string | null
+          lost_reason?: string | null
+          name?: string
+          next_step?: string | null
+          next_step_on?: string | null
+          notes?: string | null
+          property_id?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiries_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_property_id_client_id_fkey"
+            columns: ["property_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id", "client_id"]
+          },
+        ]
+      }
       events: {
         Row: {
           buyer_id: string | null
@@ -619,6 +694,7 @@ export type Database = {
           id: string
           kind: string
           label: string
+          property_type: string | null
           rate_high: number
           rate_low: number
           sort_order: number
@@ -632,6 +708,7 @@ export type Database = {
           id?: string
           kind: string
           label: string
+          property_type?: string | null
           rate_high: number
           rate_low: number
           sort_order?: number
@@ -645,6 +722,7 @@ export type Database = {
           id?: string
           kind?: string
           label?: string
+          property_type?: string | null
           rate_high?: number
           rate_low?: number
           sort_order?: number
@@ -705,6 +783,8 @@ export type Database = {
         Row: {
           address: string | null
           area_label: string | null
+          area_lat: number | null
+          area_lng: number | null
           client_id: string
           created_at: string
           designed_by: string | null

@@ -36,7 +36,7 @@ describe("market rates", () => {
       db,
       `select kind, count(*)::int as n from public.market_rates where active group by kind order by kind`,
     );
-    expect(found.map((r) => r.kind)).toEqual(["godown_rent_sqft", "mortgage_rate"]);
+    expect(found.map((r) => r.kind)).toEqual(["godown_rent_sqft", "mortgage_rate", "price_growth", "rental_yield"]);
     expect(found.every((r) => r.n > 0)).toBe(true);
   });
 
@@ -117,6 +117,41 @@ describe("property types", () => {
     ).rejects.toThrow();
     await expect(
       db.query(`update public.spec_definitions set applies_to = array[]::text[] where key = 'bedrooms'`),
+    ).rejects.toThrow();
+  });
+});
+
+describe("investment rates", () => {
+  it("ship a rental yield and a price growth figure for apartments and for houses", async () => {
+    const found = await rows<{ kind: string; property_type: string }>(
+      db,
+      `select kind, property_type from public.market_rates where kind in ('rental_yield', 'price_growth') order by property_type, kind`,
+    );
+    expect(found).toEqual([
+      { kind: "price_growth", property_type: "apartment" },
+      { kind: "rental_yield", property_type: "apartment" },
+      { kind: "price_growth", property_type: "house" },
+      { kind: "rental_yield", property_type: "house" },
+    ]);
+  });
+
+  it("must name their property type, and only they may", async () => {
+    await expect(
+      db.query(`insert into public.market_rates (kind, label, rate_low, rate_high, source, as_of)
+        values ('rental_yield', 'No type', 5, 5, 'x', current_date)`),
+    ).rejects.toThrow();
+    await expect(
+      db.query(`insert into public.market_rates (kind, property_type, label, rate_low, rate_high, source, as_of)
+        values ('mortgage_rate', 'house', 'Typed bank', 12, 12, 'x', current_date)`),
+    ).rejects.toThrow();
+  });
+
+  it("allow falling prices but no other negative rate", async () => {
+    await db.query(`insert into public.market_rates (kind, property_type, label, rate_low, rate_high, source, as_of)
+      values ('price_growth', 'apartment', 'Falling', -2.5, -1, 'x', current_date)`);
+    await expect(
+      db.query(`insert into public.market_rates (kind, label, rate_low, rate_high, source, as_of)
+        values ('mortgage_rate', 'Negative', -1, 2, 'x', current_date)`),
     ).rejects.toThrow();
   });
 });

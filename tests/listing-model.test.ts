@@ -7,6 +7,7 @@ import {
   hasActiveFilters,
   parseFilters,
   splitDisplay,
+  roundedPoint,
   visibleFacts,
   whatsappLink,
 } from "../src/lib/portal/listing-model";
@@ -137,5 +138,12 @@ describe("listing filters", () => {
     expect(shown).not.toContain("mezzanine_load"); // not yet checked
     expect(shown).not.toContain("nema_licence"); // no record found
     expect(shown).toContain("floor_area");
+  });
+
+  it("rounds a map point to an area, and drops missing or impossible ones", () => {
+    expect(roundedPoint(-1.14567, 36.96123)).toEqual({ lat: -1.15, lng: 36.96 });
+    expect(roundedPoint(null, 36.9)).toBeNull();
+    expect(roundedPoint(0, 0)).toBeNull();
+    expect(roundedPoint(-91, 36.9)).toBeNull();
   });
 });
