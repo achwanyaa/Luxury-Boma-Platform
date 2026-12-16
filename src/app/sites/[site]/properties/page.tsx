@@ -10,15 +10,17 @@ import {
   hasActiveFilters,
   locations,
   parseFilters,
+  TYPE_LABEL,
   whatsappLink,
 } from "@/lib/portal/listing-model";
+import { FxNote } from "@/components/portal/Currency";
 import { checkFit } from "@/lib/portal/fit";
 import { getIndustries, getPortalListings } from "@/lib/portal/listings";
 import { getSite } from "@/lib/sites";
 
 export const metadata: Metadata = {
-  title: "Godowns to let and for sale",
-  description: "Industrial godowns to let and for sale, with every key fact labelled and checked by LuxuryBoma.",
+  title: "Godowns, apartments and houses to let and for sale",
+  description: "Godowns, apartments and houses to let and for sale in and around Nairobi, listed by Realogic Properties.",
 };
 
 const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
@@ -33,17 +35,19 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
   const industry = industries.find((i) => i.key === filters.use);
   const filtered = hasActiveFilters(filters);
   const sample = all.some((p) => p.sample);
+  const noun = (n: number) =>
+    filters.type ? TYPE_LABEL[filters.type][n === 1 ? "one" : "many"].toLowerCase() : n === 1 ? "property" : "properties";
 
   return (
     <>
       <section className={`${wrap} flex flex-col gap-6 pt-12 pb-8`}>
         <div className="flex flex-col gap-2">
           <span className="text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase">
-            Godowns to let and for sale
+            {filters.type ? TYPE_LABEL[filters.type].many : "Godowns, apartments and houses"} to let and for sale
             {sample && <span className="text-night-amber"> · sample data, not real</span>}
           </span>
           <h1 className="display text-[56px] leading-[54px] tracking-[-1px] text-white sm:text-[80px] sm:leading-[76px]" aria-live="polite">
-            {results.length} {results.length === 1 ? "godown" : "godowns"}
+            {results.length} {noun(results.length)}
             {filtered && <span className="text-night-muted"> {results.length === 1 ? "matches" : "match"}</span>}
           </h1>
         </div>
@@ -61,6 +65,7 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
       </section>
 
       <section className={`${wrap} pb-16`}>
+        <FxNote className="pb-4" />
         {results.length > 0 ? (
           results.map((property) => (
             <ListingRow
@@ -68,18 +73,18 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
               property={property}
               siteName={site.name}
               whatsapp={site.whatsapp}
-              fit={industry && checkFit(property, industry)}
+              fit={industry && property.type === "godown" ? checkFit(property, industry) : undefined}
             />
           ))
         ) : (
           <div className="flex flex-col items-start gap-3 border border-dashed border-night-control p-8">
             <h2 className="text-[22px] font-bold text-white">
-              {all.length === 0 ? "No godowns are listed yet" : "Nothing matches that search"}
+              {all.length === 0 ? "Nothing is listed yet" : "Nothing matches that search"}
             </h2>
             <p className="max-w-[560px] leading-[25px] text-night-soft">
               {all.length === 0
-                ? "We list a godown only after LuxuryBoma has visited the site and checked its facts. Tell us what you need and we'll let you know when one is ready."
-                : "Try a different size or location, or tell us what you need. We may have space coming up that isn't listed yet."}
+                ? "Our first listings are being prepared. Tell us what you need and we'll let you know when something fits."
+                : "Try a different type, size or area, or tell us what you need. We may have something coming up that isn't listed yet."}
             </p>
             <div className="flex flex-wrap gap-2.5">
               <a
@@ -93,7 +98,7 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
                   href="/properties"
                   className="flex min-h-12 items-center rounded-[2px] border border-night-border px-5 text-[15px] font-bold text-white hover:border-sky"
                 >
-                  See all godowns
+                  See everything
                 </Link>
               )}
             </div>

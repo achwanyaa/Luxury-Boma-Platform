@@ -6,8 +6,8 @@ import {
   formatPrice,
   hasActiveFilters,
   parseFilters,
-  provenanceSummary,
   splitDisplay,
+  visibleFacts,
   whatsappLink,
 } from "../src/lib/portal/listing-model";
 import { SAMPLE_PROPERTIES } from "../src/lib/portal/sample";
@@ -22,6 +22,7 @@ describe("listing wording", () => {
     expect(splitDisplay("200")).toEqual({ figure: "200", unit: "" });
     expect(splitDisplay("Not yet checked")).toBeNull();
     expect(splitDisplay("None")).toBeNull();
+    expect(splitDisplay("About 333 m²")).toEqual({ prefix: "About", figure: "333", unit: "m²" });
   });
 
   it("formats prices, and never shows a number when the price is on request", () => {
@@ -39,11 +40,6 @@ describe("listing wording", () => {
     expect(availabilityText("2027-01-01", "  Ready after fit-out ", "2026-11-25")).toBe("Ready after fit-out");
   });
 
-  it("counts facts by provenance label", () => {
-    const a1 = SAMPLE_PROPERTIES.find((p) => p.slug === "godown-a1")!;
-    expect(provenanceSummary(a1.facts)).toEqual({ measured: 5, fromDrawings: 4, other: 4, unchecked: 1, total: 14 });
-  });
-
   it("builds a WhatsApp link with the property named", () => {
     const link = whatsappLink("254725073496", "Realogic", { name: "Godown A1", reference: "A1" });
     expect(link.startsWith("https://wa.me/254725073496?text=")).toBe(true);
@@ -53,7 +49,9 @@ describe("listing wording", () => {
 
 describe("listing filters", () => {
   it("drops unknown values from the address bar", () => {
-    expect(parseFilters({ deal: "rent", size: "huge", sort: "price", location: "" })).toEqual({
+    expect(parseFilters({ deal: "rent", size: "huge", sort: "price", location: "", type: "office", beds: "9" })).toEqual({
+      type: null,
+      beds: null,
       deal: null,
       size: null,
       location: null,
@@ -61,6 +59,8 @@ describe("listing filters", () => {
       sort: "newest",
     });
     expect(parseFilters({ deal: ["sale", "lease"], size: "500-1000", sort: "size-asc", location: "Athi River" })).toEqual({
+      type: null,
+      beds: null,
       deal: "sale",
       size: "500-1000",
       location: "Athi River",
@@ -82,8 +82,10 @@ describe("listing filters", () => {
     expect(hasActiveFilters(parseFilters({ use: "fmcg" }))).toBe(false);
   });
 
+  const godowns = SAMPLE_PROPERTIES.filter((p) => p.type === "godown");
+
   it("filters by deal, size band and location", () => {
-    const all = SAMPLE_PROPERTIES;
+    const all = godowns;
     expect(slugs(applyFilters(all, parseFilters({ deal: "sale" })))).toEqual(["godown-b1", "godown-a2"]);
     expect(slugs(applyFilters(all, parseFilters({ deal: "lease" })))).toEqual(["godown-a2", "godown-a1"]);
     expect(slugs(applyFilters(all, parseFilters({ size: "500-1000" })))).toEqual(["godown-a2"]);
@@ -98,9 +100,42 @@ describe("listing filters", () => {
   });
 
   it("sorts by newest or by size", () => {
-    const all = SAMPLE_PROPERTIES;
+    const all = godowns;
     expect(slugs(applyFilters(all, parseFilters({})))).toEqual(["godown-b1", "godown-a2", "godown-a1"]);
     expect(slugs(applyFilters(all, parseFilters({ sort: "size-asc" })))).toEqual(["godown-a2", "godown-a1", "godown-b1"]);
     expect(slugs(applyFilters(all, parseFilters({ sort: "size-desc" })))).toEqual(["godown-b1", "godown-a1", "godown-a2"]);
+  });
+
+  it("filters by property type and bedrooms, and a bedroom choice leaves out godowns", () => {
+    const all = SAMPLE_PROPERTIES;
+    expect(slugs(applyFilters(all, parseFilters({ type: "godown" })))).toEqual(["godown-b1", "godown-a2", "godown-a1"]);
+    expect(slugs(applyFilters(all, parseFilters({ type: "apartment" })))).toEqual(["apartment-k3"]);
+    expect(slugs(applyFilters(all, parseFilters({ beds: "3" })))).toEqual(["house-r7"]);
+    expect(slugs(applyFilters(all, parseFilters({ beds: "2" })))).toEqual(["house-r7", "apartment-k3"]);
+    expect(filtersToQuery(parseFilters({ type: "house", beds: "4", deal: "sale" }))).toBe("?type=house&deal=sale&beds=4");
+    expect(hasActiveFilters(parseFilters({ type: "house" }))).toBe(true);
+  });
+
+  it("sorts by price, for the chosen deal, with price on request last", () => {
+    const all = SAMPLE_PROPERTIES;
+    expect(slugs(applyFilters(all, parseFilters({ deal: "sale", sort: "price-asc" })))).toEqual([
+      "apartment-k3",
+      "house-r7",
+      "godown-a2",
+      "godown-b1",
+    ]);
+    expect(slugs(applyFilters(all, parseFilters({ deal: "lease", sort: "price-desc" })))).toEqual([
+      "godown-a2",
+      "apartment-k3",
+      "godown-a1",
+    ]);
+  });
+
+  it("shows only facts that have a value", () => {
+    const a1 = SAMPLE_PROPERTIES.find((p) => p.slug === "godown-a1")!;
+    const shown = visibleFacts(a1).map((f) => f.key);
+    expect(shown).not.toContain("mezzanine_load"); // not yet checked
+    expect(shown).not.toContain("nema_licence"); // no record found
+    expect(shown).toContain("floor_area");
   });
 });

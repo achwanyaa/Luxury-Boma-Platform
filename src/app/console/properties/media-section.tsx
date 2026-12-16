@@ -30,6 +30,7 @@ type Props = {
   propertyId: string;
   clientId: string;
   photos: PhotoView[];
+  floorPlans: PhotoView[];
   video: VideoView | null;
   tourUrl: string | null;
 };
@@ -46,7 +47,7 @@ export function MediaSection(props: Props) {
     <section className="flex flex-col gap-3" aria-labelledby="media-heading">
       <div className="flex flex-col gap-0.5">
         <h2 id="media-heading" className={ui.h2}>
-          Photos, video and 3D tour
+          Photos, floor plans, video and 3D tour
         </h2>
         <p className="text-sm text-muted">
           Files are public once uploaded, at addresses nobody can guess, and show on the portal when the property is live.
@@ -54,6 +55,7 @@ export function MediaSection(props: Props) {
         </p>
       </div>
       <Photos {...props} />
+      <FloorPlans {...props} />
       <Video {...props} />
       <Tour {...props} />
     </section>
@@ -99,7 +101,8 @@ function useUploader(propertyId: string, clientId: string, kind: UploadKind) {
       else errors.push(`${file.name}: ${result.message}`);
     }
     setProblems(errors);
-    setStatus(added > 0 ? (kind === "video" ? "Video walkthrough saved." : `${added} ${added === 1 ? "photo" : "photos"} added.`) : null);
+    const noun = kind === "floor_plan" ? ["floor plan", "floor plans"] : ["photo", "photos"];
+    setStatus(added > 0 ? (kind === "video" ? "Video walkthrough saved." : `${added} ${added === 1 ? noun[0] : noun[1]} added.`) : null);
     setBusy(false);
   }
 
@@ -242,6 +245,58 @@ function Photos({ propertyId, clientId, photos }: Props) {
                   Remove
                 </button>
               </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {notice(result)}
+    </div>
+  );
+}
+
+function FloorPlans({ propertyId, clientId, floorPlans }: Props) {
+  const uploader = useUploader(propertyId, clientId, "floor_plan");
+  const [result, setResult] = useState<MediaResult | null>(null);
+  const [pending, start] = useTransition();
+  const run = (action: () => Promise<MediaResult>) => start(async () => setResult(await action()));
+
+  return (
+    <div className={`${ui.card} flex flex-col gap-4`}>
+      <div className="flex flex-col gap-0.5">
+        <h3 className="font-lb font-bold text-lb-deep">Floor plans</h3>
+        <p className="text-sm text-muted">
+          Images of the layout (export a PDF plan as PNG or JPEG). They follow the photos in the gallery, captioned
+          &ldquo;Floor plan&rdquo; unless you name them.
+        </p>
+      </div>
+      <FilePicker kind="floor_plan" label="Add floor plans" multiple busy={uploader.busy} onFiles={uploader.upload} />
+      <UploadFeedback status={uploader.status} problems={uploader.problems} />
+      {floorPlans.length > 0 && (
+        <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={pending}>
+          {floorPlans.map((plan, i) => (
+            <li key={plan.id} className="flex flex-col gap-2 rounded-control border border-line bg-page p-2">
+              <div className="aspect-[4/3] overflow-hidden rounded-chip bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element -- console thumbnails from Storage */}
+                <img src={plan.url} alt={plan.caption || `Floor plan ${i + 1}`} loading="lazy" className="size-full object-contain" />
+              </div>
+              <CaptionField
+                key={plan.caption}
+                initial={plan.caption}
+                disabled={pending}
+                onSave={(caption) => run(() => saveCaption(propertyId, plan.id, caption))}
+              />
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  if (confirm("Remove this floor plan? The file is deleted and can't be brought back.")) {
+                    run(() => deleteMedia(propertyId, plan.id));
+                  }
+                }}
+                className="ml-auto min-h-11 px-2 text-sm font-semibold text-fit-red hover:underline"
+              >
+                Remove
+              </button>
             </li>
           ))}
         </ol>

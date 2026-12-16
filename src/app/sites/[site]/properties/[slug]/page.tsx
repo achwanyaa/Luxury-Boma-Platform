@@ -3,21 +3,28 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BigFigure } from "@/components/portal/BigFigure";
+import { BookingForm } from "@/components/portal/BookingForm";
+import { MortgageCalculator, RentCalculator, type RateOption } from "@/components/portal/Calculators";
+import { FxNote } from "@/components/portal/Currency";
 import { VerdictTag } from "@/components/portal/FitBits";
 import { Gallery } from "@/components/portal/Gallery";
-import { ProvenanceBar } from "@/components/portal/ProvenanceBar";
-import { ProvenancePill } from "@/components/ProvenancePill";
+import { OfferPrice } from "@/components/portal/ListingCard";
 import {
   DEAL_LABEL,
+  floorArea,
   headlineFacts,
   SPEC_GROUP_LABEL,
+  TYPE_LABEL,
+  typeWord,
+  visibleFacts,
   whatsappLink,
-  type Fact,
   type PortalProperty,
+  type PropertyType,
   type SpecGroup,
 } from "@/lib/portal/listing-model";
 import { checkFit, type Industry } from "@/lib/portal/fit";
-import { getIndustries, getPortalProperty } from "@/lib/portal/listings";
+import { getIndustries, getMarketRates, getPortalProperty, type MarketRate } from "@/lib/portal/listings";
+import { rentPerSqFt, SQ_FT_PER_M2 } from "@/lib/portal/money";
 import { getSite, type Site } from "@/lib/sites";
 
 type Props = PageProps<"/sites/[site]/properties/[slug]">;
@@ -26,18 +33,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { site: siteSlug, slug } = await params;
   const site = getSite(siteSlug);
   const property = site ? await getPortalProperty(site.slug, slug) : null;
-  if (!site || !property) return { title: "Godown not found" };
+  if (!site || !property) return { title: "Property not found" };
 
-  const area = property.facts.find((f) => f.key === "floor_area");
   const deals = property.offers.map((o) => DEAL_LABEL[o.deal].toLowerCase()).join(" and ");
-  const description = [
-    `${property.name}, ${deals}`,
-    property.areaLabel,
-    area && area.label !== "not_yet_checked" ? `${area.display} floor area` : null,
-    "Facts checked by LuxuryBoma.",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const key = headlineFacts(property)
+    .slice(0, 3)
+    .map((f) => (f.key === "floor_area" || f.key === "built_up_area" ? `${f.display} floor area` : f.display));
+  const description = [`${TYPE_LABEL[property.type].one} ${deals}`, property.areaLabel, ...key].filter(Boolean).join(" · ");
   return {
     title: property.name,
     description,
@@ -50,59 +52,47 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${iso.slice(0, 10)}T00:00:00Z`),
-  );
-
 const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
 const eyebrow = "text-[11px] font-semibold tracking-[1.4px] uppercase";
 
-function FactRow({ fact }: { fact: Fact }) {
-  const detail = [fact.method, fact.source].filter(Boolean).join(" · ");
-  return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-1 border-t border-paper-line py-3.5 first:border-t-0 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.6fr)] sm:items-start">
-      <span className="text-[15px] font-semibold text-navy">{fact.name}</span>
-      <span className={fact.label === "not_yet_checked" ? "text-[15px] text-fit-grey" : "text-[15px] text-navy"}>
-        {fact.display}
-      </span>
-      <span>
-        <ProvenancePill kind={fact.label} />
-      </span>
-      <span className="text-[13px] leading-5 text-muted">
-        {detail}
-        {fact.checkedOn && `${detail ? " · " : ""}${formatDate(fact.checkedOn)}`}
-      </span>
-    </div>
-  );
-}
+/** Group names that read right for the kind of property. */
+const GROUP_LABEL: Record<PropertyType, Record<SpecGroup, string>> = {
+  godown: SPEC_GROUP_LABEL,
+  apartment: { structure: "The apartment", access: "Parking and access", power: "Services", legal: "Costs and title", location: "Location" },
+  house: { structure: "The house", access: "Parking and access", power: "Services", legal: "Costs and title", location: "Location" },
+};
 
-function SpecSheet({ property }: { property: PortalProperty }) {
+function DetailSheet({ property }: { property: PortalProperty }) {
+  const facts = visibleFacts(property);
+  if (facts.length === 0) return null;
   const groups = Object.keys(SPEC_GROUP_LABEL) as SpecGroup[];
   return (
     <section className="bg-paper text-navy">
       <div className={`${wrap} flex flex-col gap-8 py-16 sm:py-[72px]`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <span className={`${eyebrow} text-muted`}>The spec sheet</span>
-            <h2 className="display text-[44px] leading-[46px] tracking-[-1px] sm:text-[56px] sm:leading-[56px]">
-              {property.facts.length} {property.facts.length === 1 ? "fact" : "facts"}, each with its working.
-            </h2>
-          </div>
-          {property.siteVisitedOn && (
-            <span className="text-[13px] text-muted">Site visit by LuxuryBoma, {formatDate(property.siteVisitedOn)}</span>
-          )}
+        <div className="flex flex-col gap-2">
+          <span className={`${eyebrow} text-muted`}>The details</span>
+          <h2 className="display text-[44px] leading-[46px] tracking-[-1px] sm:text-[56px] sm:leading-[56px]">
+            Everything we have on record.
+          </h2>
+          <p className="max-w-[620px] text-[15px] leading-[23px] text-muted">
+            Ask us for anything that isn&apos;t here, and check what matters to you at your viewing.
+          </p>
         </div>
-        <div className="flex flex-col gap-8">
+        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
           {groups.map((group) => {
-            const rows = property.facts.filter((f) => f.group === group);
+            const rows = facts.filter((f) => f.group === group);
             if (rows.length === 0) return null;
             return (
               <div key={group} className="flex flex-col">
-                <h3 className={`${eyebrow} border-b-2 border-navy pb-2 text-muted`}>{SPEC_GROUP_LABEL[group]}</h3>
-                {rows.map((fact) => (
-                  <FactRow key={fact.key} fact={fact} />
-                ))}
+                <h3 className={`${eyebrow} border-b-2 border-navy pb-2 text-muted`}>{GROUP_LABEL[property.type][group]}</h3>
+                <dl>
+                  {rows.map((fact) => (
+                    <div key={fact.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-paper-line py-3">
+                      <dt className="text-[15px] text-muted">{fact.name}</dt>
+                      <dd className="text-[15px] font-semibold">{fact.display}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             );
           })}
@@ -112,22 +102,24 @@ function SpecSheet({ property }: { property: PortalProperty }) {
   );
 }
 
-function EnquiryPanel({ site, property }: { site: Site; property: PortalProperty }) {
+function ContactPanel({ site, property }: { site: Site; property: PortalProperty }) {
   return (
-    <div className="flex flex-col gap-4 border border-night-line bg-night-raised p-6">
+    <div className="flex flex-col gap-5 border border-night-line bg-night-raised p-6">
       {property.offers.map((offer) => (
         <div key={offer.deal} className="flex flex-col gap-1">
           <span className={`${eyebrow} text-night-muted`}>{DEAL_LABEL[offer.deal]}</span>
-          <span className="text-[26px] leading-8 font-bold text-white">{offer.priceText}</span>
+          <OfferPrice offer={offer} className="text-[26px] leading-8 font-bold text-white" />
           <span className="text-sm text-night-soft">{offer.availabilityText}</span>
         </div>
       ))}
+      <FxNote />
       <div className="flex flex-col gap-2">
         <a
           href={whatsappLink(site.whatsapp, site.name, property)}
-          className="flex min-h-12 items-center justify-center rounded-[2px] bg-sky px-4 text-[16px] font-bold text-night hover:bg-sky-hover"
+          aria-label={`WhatsApp us about ${property.name}`}
+          className="flex min-h-12 items-center justify-center rounded-[2px] bg-sky px-4 text-[16px] font-bold whitespace-nowrap text-night hover:bg-sky-hover"
         >
-          WhatsApp about {property.name}
+          WhatsApp about this {typeWord(property)}
         </a>
         <a
           href={site.phoneHref}
@@ -136,10 +128,66 @@ function EnquiryPanel({ site, property }: { site: Site; property: PortalProperty
           Call {site.phone}
         </a>
       </div>
-      <p className="text-[13px] leading-5 text-night-muted">
-        Booking a visit online is coming soon. For now, message or call us and we&apos;ll arrange a time.
-      </p>
+      <details className="group border-t border-night-line pt-4" open>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[17px] font-bold text-white">
+          Book a viewing
+          <span aria-hidden="true" className="text-night-muted group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <div className="pt-3">
+          <BookingForm
+            siteName={site.name}
+            whatsapp={site.whatsapp}
+            email={site.email}
+            propertyName={property.name}
+            reference={property.reference}
+          />
+        </div>
+      </details>
     </div>
+  );
+}
+
+const toOption = (r: MarketRate): RateOption => ({
+  label: r.label,
+  low: r.low,
+  high: r.high,
+  source: r.source,
+  sourceUrl: r.sourceUrl,
+  asOf: r.asOf,
+});
+
+function Estimates({ property, rates }: { property: PortalProperty; rates: MarketRate[] }) {
+  const lease = property.offers.find((o) => o.deal === "lease");
+  const sale = property.offers.find((o) => o.deal === "sale");
+  const area = floorArea(property);
+  const rentRates = rates.filter((r) => r.kind === "godown_rent_sqft").map(toOption);
+  const banks = rates.filter((r) => r.kind === "mortgage_rate").map(toOption);
+  const ownRate = lease?.price && area && lease.currency === "KES" ? rentPerSqFt(lease.price, lease.period, area) : null;
+
+  const rent = property.type === "godown" && lease && (rentRates.length > 0 || ownRate);
+  const mortgage = sale?.price && sale.currency === "KES" && banks.length > 0;
+  if (!rent && !mortgage) return null;
+  return (
+    <section className="flex flex-col gap-6 pt-6" aria-label="Estimates">
+      <div className="flex flex-col gap-2">
+        <span className={`${eyebrow} text-night-muted`}>Work it out</span>
+        <h2 className="display text-[40px] leading-[42px] tracking-[-1px] text-white sm:text-[48px] sm:leading-[50px]">
+          What it could cost you.
+        </h2>
+      </div>
+      <div className="grid gap-6">
+        {rent && (
+          <RentCalculator
+            defaultSqFt={area ? area * SQ_FT_PER_M2 : null}
+            ownRate={ownRate ? Number(ownRate.toFixed(1)) : null}
+            marketRates={rentRates}
+          />
+        )}
+        {mortgage && <MortgageCalculator price={sale.price!} banks={banks} />}
+      </div>
+    </section>
   );
 }
 
@@ -166,43 +214,30 @@ function FitSummary({ property, industries }: { property: PortalProperty; indust
   );
 }
 
-function VerifiedBand({ property }: { property: PortalProperty }) {
-  return (
-    <section className="bg-lb-deep text-white">
-      <div className={`${wrap} flex flex-wrap items-center justify-between gap-6 py-10 font-lb`}>
-        <div className="flex max-w-[700px] flex-col gap-1.5">
-          <span className="text-[22px] font-extrabold">Verified by LuxuryBoma</span>
-          <span className="font-sans text-[16px] leading-6 text-lb-on-night">
-            {property.siteVisitedOn ? `LuxuryBoma visited this godown on ${formatDate(property.siteVisitedOn)} and labelled its facts. ` : ""}
-            We can&apos;t edit or hide a verified fact, and every correction keeps the earlier version.
-          </span>
-        </div>
-        <div className="w-full max-w-[380px]">
-          <ProvenanceBar facts={property.facts} onDark />
-        </div>
-      </div>
-    </section>
-  );
-}
-
 async function PropertyDetails({ params }: Pick<Props, "params">) {
   const { site: siteSlug, slug } = await params;
   const site = getSite(siteSlug);
   if (!site) notFound();
-  const [property, industries] = await Promise.all([getPortalProperty(site.slug, slug), getIndustries(site.slug)]);
+  const [property, industries, rates] = await Promise.all([
+    getPortalProperty(site.slug, slug),
+    getIndustries(site.slug),
+    getMarketRates(),
+  ]);
   if (!property) notFound();
 
   const headline = headlineFacts(property);
   const description = property.offers.find((o) => o.description)?.description;
   const first = property.offers[0];
-  const location = [property.address ?? property.areaLabel, property.near].filter(Boolean).join(" · ");
+  // The area only, never the street address: the exact place is shared at the viewing.
+  const location = [property.areaLabel, property.near].filter(Boolean).join(" · ");
+  const bigKey = property.type === "godown" ? "floor_area" : "bedrooms";
 
   return (
     <>
       <div className={`${wrap} flex flex-col gap-6 pt-6`}>
         <nav aria-label="Breadcrumb" className="text-sm text-night-muted">
-          <Link href="/properties" className="font-semibold text-sky hover:text-sky-hover">
-            Godowns
+          <Link href={`/properties?type=${property.type}`} className="font-semibold text-sky hover:text-sky-hover">
+            {TYPE_LABEL[property.type].many}
           </Link>
           <span className="mx-2">/</span>
           {property.name}
@@ -210,7 +245,8 @@ async function PropertyDetails({ params }: Pick<Props, "params">) {
 
         <header className="flex flex-col gap-2">
           <span className={`${eyebrow} text-night-muted`}>
-            {property.offers.map((o) => DEAL_LABEL[o.deal]).join(" or ")} · {first.availabilityText} · Ref {property.reference}
+            {TYPE_LABEL[property.type].one} · {property.offers.map((o) => DEAL_LABEL[o.deal]).join(" or ")} · {first.availabilityText} · Ref{" "}
+            {property.reference}
             {property.sample && <span className="text-night-amber"> · sample, not real</span>}
           </span>
           <h1 className="display text-[64px] leading-[60px] tracking-[-1px] text-white sm:text-[96px] sm:leading-[88px]">
@@ -222,7 +258,7 @@ async function PropertyDetails({ params }: Pick<Props, "params">) {
         <Gallery
           name={property.name}
           reference={property.reference}
-          photos={property.photos}
+          photos={[...property.photos, ...property.floorPlans.map((p) => ({ ...p, caption: p.caption ?? "Floor plan" }))]}
           video={property.video}
           tourUrl={property.tourUrl}
         />
@@ -235,10 +271,7 @@ async function PropertyDetails({ params }: Pick<Props, "params">) {
               <div key={fact.key} className="flex flex-col gap-2.5 border-t-2 border-white pt-3.5">
                 <dt className={`${eyebrow} text-night-muted`}>{fact.headlineLabel}</dt>
                 <dd>
-                  <BigFigure fact={fact} />
-                </dd>
-                <dd>
-                  <ProvenancePill kind={fact.label} />
+                  <BigFigure fact={fact} size={fact.key === bigKey ? "card" : "small"} />
                 </dd>
               </div>
             ))}
@@ -248,19 +281,27 @@ async function PropertyDetails({ params }: Pick<Props, "params">) {
 
       <div className={`${wrap} grid grid-cols-1 items-start gap-10 pb-16 lg:grid-cols-[minmax(0,1fr)_380px]`}>
         <div className="flex flex-col gap-3">
-          <span className={`${eyebrow} text-night-muted`}>About this godown</span>
-          <p className="max-w-[640px] text-[18px] leading-7 text-night-soft">
-            {description ?? "Ask us about this godown on WhatsApp for the full description."}
+          <span className={`${eyebrow} text-night-muted`}>About this {typeWord(property)}</span>
+          <p className="max-w-[640px] text-[18px] leading-7 whitespace-pre-line text-night-soft">
+            {description ?? `Ask us about this ${typeWord(property)} on WhatsApp for the full description.`}
           </p>
+          {property.floorPlans.length > 0 && (
+            <p className="text-sm text-night-muted">
+              {property.floorPlans.length === 1 ? "The floor plan is" : "The floor plans are"} in the gallery, after the photos.
+            </p>
+          )}
         </div>
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
-          <EnquiryPanel site={site} property={property} />
-          <FitSummary property={property} industries={industries} />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <ContactPanel site={site} property={property} />
+          {property.type === "godown" && <FitSummary property={property} industries={industries} />}
         </aside>
+        {/* After the contact panel on a phone; under the description on a wide screen. */}
+        <div className="lg:col-start-1">
+          <Estimates property={property} rates={rates} />
+        </div>
       </div>
 
-      <SpecSheet property={property} />
-      <VerifiedBand property={property} />
+      <DetailSheet property={property} />
     </>
   );
 }

@@ -3,7 +3,14 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Provenance } from "@/components/ProvenancePill";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { createPublicClient } from "@/lib/supabase/public";
-import { availabilityText, formatPrice, type Fact, type PortalProperty, type SpecGroup } from "./listing-model";
+import {
+  availabilityText,
+  formatPrice,
+  isPropertyType,
+  type Fact,
+  type PortalProperty,
+  type SpecGroup,
+} from "./listing-model";
 import { MEDIA_BUCKET } from "@/lib/console/media-rules";
 import type { Industry } from "./fit";
 import { SAMPLE_INDUSTRIES, SAMPLE_PROPERTIES } from "./sample";
@@ -25,7 +32,7 @@ function sampleListingsEnabled() {
 }
 
 const PROPERTY_SELECT = `
-  id, slug, reference, name, area_label, near, address, site_visited_on, published_at,
+  id, slug, reference, name, property_type, area_label, near, address, site_visited_on, published_at,
   listings ( deal, price, currency, price_period, price_on_request, available_from, availability_note, description, status ),
   spec_values ( spec_key, space_id, display_value, value_number, value_boolean, label, method, source, checked_on ),
   media ( kind, url, file_path, caption, is_main, sort_order )
@@ -63,6 +70,8 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
         .map((l) => ({
           deal: l.deal,
           price: l.price_on_request ? null : l.price,
+          currency: l.currency,
+          period: l.price_period,
           priceText: formatPrice(l.price, l.currency, l.price_period, l.price_on_request),
           availableFrom: l.available_from,
           availabilityText: availabilityText(l.available_from, l.availability_note, today),
@@ -70,9 +79,17 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
         }))
         .sort((a, b) => a.deal.localeCompare(b.deal));
 
-      // Whole-property facts only; per-space facts belong on the dossier's space tables.
+      // Whole-property facts that have a value. A fact not yet entered, or
+      // recorded as not found, is simply left out: the page shows what we know.
       const facts = row.spec_values
-        .filter((v) => v.space_id === null && catalogue.has(v.spec_key))
+        .filter(
+          (v) =>
+            v.space_id === null &&
+            catalogue.has(v.spec_key) &&
+            v.label !== "not_yet_checked" &&
+            v.label !== "not_found" &&
+            (v.display_value ?? "").trim() !== "",
+        )
         .map((v): Fact => {
           const def = catalogue.get(v.spec_key)!;
           return {
@@ -80,7 +97,7 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
             name: def.name,
             group: def.spec_group as SpecGroup,
             headlineLabel: def.in_headline ? (def.headline_label ?? def.name) : null,
-            display: v.label === "not_yet_checked" ? "Not yet checked" : v.display_value,
+            display: v.display_value!.trim(),
             value: v.value_number ?? v.value_boolean ?? null,
             label: v.label as Provenance,
             method: v.method,
@@ -95,6 +112,7 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
 
       return {
         slug: row.slug,
+        type: isPropertyType(row.property_type) ? row.property_type : "godown",
         reference: row.reference,
         name: row.name,
         areaLabel: row.area_label,
@@ -106,6 +124,9 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
         facts,
         photos: media
           .filter((m) => m.kind === "photo" && mediaUrl(m))
+          .map((m) => ({ url: mediaUrl(m)!, caption: m.caption })),
+        floorPlans: media
+          .filter((m) => m.kind === "floor_plan" && mediaUrl(m))
           .map((m) => ({ url: mediaUrl(m)!, caption: m.caption })),
         video: (() => {
           const v = media.find((m) => m.kind === "video" && mediaUrl(m));
@@ -182,4 +203,49 @@ export async function getIndustries(siteSlug: string): Promise<Industry[]> {
   if (industries.length > 0) return industries;
   const listings = await getPortalListings(siteSlug);
   return listings.some((p) => p.sample) ? SAMPLE_INDUSTRIES : [];
+}
+
+// ---------------------------------------------------------------------------
+// Market rates: researched godown rents and bank mortgage rates, shown as
+// estimates. LuxuryBoma's admin keeps them current in the console.
+// ---------------------------------------------------------------------------
+
+export const marketRatesTag = "market-rates";
+
+export type MarketRate = {
+  kind: "godown_rent_sqft" | "mortgage_rate";
+  label: string;
+  low: number;
+  high: number;
+  source: string;
+  sourceUrl: string | null;
+  asOf: string;
+};
+
+export async function getMarketRates(): Promise<MarketRate[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(marketRatesTag);
+
+  if (!supabaseConfigured) return [];
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("market_rates")
+    .select("kind, label, rate_low, rate_high, source, source_url, as_of, sort_order")
+    .eq("active", true)
+    .order("sort_order");
+  // Rates are a nice-to-have: a failed read (or the table not created yet)
+  // hides the calculators rather than breaking the page.
+  if (error) return [];
+  return (data ?? [])
+    .filter((r) => r.kind === "godown_rent_sqft" || r.kind === "mortgage_rate")
+    .map((r) => ({
+      kind: r.kind as MarketRate["kind"],
+      label: r.label,
+      low: Number(r.rate_low),
+      high: Number(r.rate_high),
+      source: r.source,
+      sourceUrl: r.source_url,
+      asOf: r.as_of,
+    }));
 }

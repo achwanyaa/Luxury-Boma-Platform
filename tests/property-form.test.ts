@@ -70,6 +70,17 @@ describe("property form: required fields", () => {
     expect(input.reference).toBe("RL-RFK-A7");
     const result = validateProperty(input, TODAY);
     expect(result.ok && result.values.near).toBe(null);
+    expect(result.ok && result.values.property_type).toBe("godown");
+  });
+
+  it("takes godown, apartment or house as the type, and nothing else", () => {
+    for (const type of ["godown", "apartment", "house"]) {
+      const result = validateProperty(valid({ property_type: type }), TODAY);
+      expect(result.ok && result.values.property_type).toBe(type);
+    }
+    const bad = validateProperty(valid({ property_type: "office" }), TODAY);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors.property_type).toMatch(/godown, apartment or house/);
   });
 
   it("round-trips a database row into the form", () => {

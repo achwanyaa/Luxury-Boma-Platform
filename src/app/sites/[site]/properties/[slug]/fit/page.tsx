@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RowResultText, VERDICT_ON_NIGHT, VerdictTag } from "@/components/portal/FitBits";
 import { PropertyPhoto } from "@/components/portal/PropertyPhoto";
-import { ProvenancePill } from "@/components/ProvenancePill";
 import { checkFit, fitWhatsappText, INDUSTRY_KEY, rowsByConcern, verdictReason, VERDICT_LABEL } from "@/lib/portal/fit";
 import { getIndustries, getPortalProperty } from "@/lib/portal/listings";
 import { getSite } from "@/lib/sites";
@@ -18,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!property) return { title: "Godown not found" };
   return {
     title: `Fit check · ${property.name}`,
-    description: `Does ${property.name} meet what your industry needs? Checked against facts labelled by LuxuryBoma.`,
+    description: `Does ${property.name} meet what your industry needs? Checked against the details on record.`,
     // One page per industry would only repeat the godown page for search engines.
     robots: { index: false },
   };
@@ -32,7 +31,7 @@ async function FitCheck({ params, searchParams }: Props) {
   const site = getSite(siteSlug);
   if (!site) notFound();
   const [property, industries] = await Promise.all([getPortalProperty(site.slug, slug), getIndustries(site.slug)]);
-  if (!property) notFound();
+  if (!property || property.type !== "godown") notFound();
 
   const wanted = (await searchParams).industry;
   const key = typeof wanted === "string" && INDUSTRY_KEY.test(wanted) ? wanted : null;
@@ -115,24 +114,22 @@ async function FitCheck({ params, searchParams }: Props) {
           <section className="bg-paper text-navy">
             <div className={`${wrap} flex flex-col gap-8 py-14`}>
               <div className="flex flex-col">
-                <div className="hidden border-b-2 border-navy pb-2 text-[11px] font-semibold tracking-[1.2px] text-muted uppercase md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_minmax(0,0.9fr)] md:gap-6">
+                <div className="hidden border-b-2 border-navy pb-2 text-[11px] font-semibold tracking-[1.2px] text-muted uppercase md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.6fr)] md:gap-6">
                   <span>What {chosen.industry.name} usually needs</span>
                   <span>{property.name}</span>
                   <span>Result</span>
-                  <span>How we know</span>
                 </div>
                 {rowsByConcern(chosen.rows).map((row) => (
                   <div
                     key={row.requirement.specKey}
-                    className="grid grid-cols-1 gap-2 border-b border-paper-line py-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_minmax(0,0.9fr)] md:gap-6"
+                    className="grid grid-cols-1 gap-2 border-b border-paper-line py-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.6fr)] md:gap-6"
                   >
                     <span className="text-[16px] font-semibold">{row.requirement.needText}</span>
                     <span className="text-[16px]">
                       <span className="text-muted md:hidden">Has: </span>
-                      {row.fact?.display ?? "No record"}
+                      {row.fact && row.fact.label !== "not_yet_checked" && row.fact.label !== "not_found" ? row.fact.display : "Not on record"}
                     </span>
                     <RowResultText row={row} />
-                    <span>{row.fact && <ProvenancePill kind={row.fact.label} />}</span>
                   </div>
                 ))}
               </div>
@@ -154,13 +151,10 @@ async function FitCheck({ params, searchParams }: Props) {
 
               <p className="max-w-[880px] border-t border-paper-rule pt-5 text-sm leading-[22px] text-muted">
                 <b className="text-navy">How the answer is reached.</b> Any need that can&apos;t be met makes it{" "}
-                <b className="text-navy">Does not fit</b>. Otherwise, any fact nobody has checked makes it{" "}
+                <b className="text-navy">Does not fit</b>. Otherwise, any detail we don&apos;t have on record yet makes it{" "}
                 <b className="text-navy">Not enough data</b>. Otherwise, a gap we can fix makes it{" "}
                 <b className="text-navy">Fits with changes</b>. Only when every need is met is it <b className="text-navy">Fits</b>.
-                The needs are typical for the industry; yours may differ, so bring your engineer to the visit.{" "}
-                <Link href="/how-we-check" className="font-semibold text-blue hover:text-blue-hover">
-                  How we check
-                </Link>
+                The needs are typical for the industry; yours may differ, so bring your engineer to the visit.
               </p>
             </div>
           </section>

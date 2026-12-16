@@ -4,7 +4,9 @@ Written 11 Nov 2026. Read this whole file before changing anything. Then read `A
 
 ## 1. What this is
 
-One Next.js app and one Supabase database that serve many clients. The first client is Realogic. The product's whole value is that property facts are checked and labelled by an independent party, so the independence rules in section 6 are requirements, not preferences.
+One Next.js app and one Supabase database that serve many clients. The first client is Realogic. LuxuryBoma builds and runs each client's site (website, photos, video, 3D tours) and staff enter the listings in the console.
+
+**17 Dec 2026, Tete's decision: the Realogic portal no longer shows any verification.** Realogic lists godowns (its focus), apartments and houses, to let and for sale, all of which it has the right to sell. The public site shows only the details that are filled in, with no labels, "how we check" page or "Verified by LuxuryBoma" claims; the footer keeps "Powered by LuxuryBoma". The database still records a label per fact (rules in section 6 still hold there), but the portal ignores labels except to hide facts that are "not yet checked" or "not found".
 
 **Who is who**
 
@@ -23,10 +25,10 @@ Last updated 23 Nov 2026:
 | --- | --- |
 | GitHub | `https://github.com/achwanyaa/Luxury-Boma-Platform` (renamed from `Realogic` in Nov 2026; the old address redirects), branch `main`. Everything up to the console build plan is committed and pushed. Tete may switch the repo to private; until then treat it as public. |
 | Local folder | `C:\Users\sajim\Desktop\Realogic` (Windows, PowerShell). |
-| Supabase project | ref `dlgqgtyiqclyduxkckgi`. API keys work (new `sb_publishable_` / `sb_secret_` format). **7 migrations are applied**: the first 4 on 11 Nov 2026, then on 25 Nov 2026 the video media kind, the public `property-media` bucket (photos and video, staff-only writes) and the private `property-documents` bucket (staff-only, read through 5-minute signed links). The API sees the 14 catalogue rows; anon is refused on clients, staff, buyers, events and audit. The real Realogic `clients` row is in (id `8342d565-ad5d-42e6-8795-d48e669ebcd6`). Types are generated in `src/lib/supabase/database.types.ts`. The repo folder is linked (`npx supabase link`). The current CLI targets a local stack by default: pass `--remote` to `db push` and `gen types`; it uses a temporary login role, so no database password is needed. Security advisor run 18 Nov 2026: 0 errors, 6 warnings still to review. The first admin exists: Tete's auth user has an `lb_admin` staff row (email marked confirmed through the admin API on 18 Nov 2026). Phone sign-in is off, email sign-in is on. |
+| Supabase project | ref `dlgqgtyiqclyduxkckgi`. API keys work (new `sb_publishable_` / `sb_secret_` format). **9 migrations are applied**: the first 4 on 11 Nov 2026, then on 25 Nov 2026 the video media kind, the public `property-media` bucket (photos and video, staff-only writes) and the private `property-documents` bucket (staff-only, read through 5-minute signed links), then on 17 Dec 2026 property types with `spec_definitions.applies_to`, the residential facts and `market_rates`, and the `floor_plan` media kind. The 17 Dec ones were applied through the Supabase Management API (`/v1/projects/{ref}/database/query`, each in a transaction that also writes the `supabase_migrations.schema_migrations` row, so `db push` sees them as applied) with a one-day personal access token Tete put in the local `.env`; the token is to be revoked after use. The API sees the 14 catalogue rows; anon is refused on clients, staff, buyers, events and audit. The real Realogic `clients` row is in (id `8342d565-ad5d-42e6-8795-d48e669ebcd6`). Types are generated in `src/lib/supabase/database.types.ts`. The repo folder is linked (`npx supabase link`). The current CLI targets a local stack by default: pass `--remote` to `db push` and `gen types`; it uses a temporary login role, so no database password is needed. Security advisor run 18 Nov 2026: 0 errors, 6 warnings still to review. The first admin exists: Tete's auth user has an `lb_admin` staff row (email marked confirmed through the admin API on 18 Nov 2026). Phone sign-in is off, email sign-in is on. |
 | Console | Built (milestone 2). Reachable at **/admin** on every host, and /login goes to its sign-in page: live at **https://realogic-mu.vercel.app/admin** and **/login**; locally at http://realogic.localhost:3000/admin. The old console host names (console.localhost, console.luxuryboma.com) forward to /admin. Pages and actions check the session themselves, and the database refuses staff data without two-factor. |
 | Local env | Keys are in `.env` (git-ignored). `.env.example` is the blank template. |
-| Tests | `npm test`: 171 pass in 12 files (16 Dec 2026; 157 in 11 files on 25 Nov) (data walls, storage policies, console rules for properties, listings, facts, media, documents and publishing, portal wording). Lint, typecheck and build pass on the Windows machine (25 Nov 2026). `typecheck` runs `next typegen` first so `PageProps`/`LayoutProps` exist on a fresh clone. |
+| Tests | `npm test`: 192 pass in 15 files (17 Dec 2026; 171 in 12 files on 16 Dec) (data walls, storage policies, console rules for properties, listings, facts, media, documents and publishing, portal wording). Lint, typecheck and build pass on the Windows machine (25 Nov 2026). `typecheck` runs `next typegen` first so `PageProps`/`LayoutProps` exist on a fresh clone. |
 | Vercel | Project `realogic` under `achwanyaas-projects` (created 11 Nov 2026; the older `reallogic-demo` is the prototype, not this repo). Local folder is linked (`.vercel/`, git-ignored). The four env vars are set for Production and Preview; `SUPABASE_SECRET_KEY` is Sensitive. Connected to GitHub: every push to `main` deploys to production at **https://realogic-mu.vercel.app** (first good deploy 12 Nov 2026). The other `*-achwanyaas-projects.vercel.app` aliases sit behind Vercel login. `vercel.json` pins the framework to Next.js (the CLI-created project defaulted to "Other"). Deploy through Git, not `vercel deploy` from this folder: the CLI does not read `.gitignore` and can upload `.env` with the source. |
 
 ### Progress log
@@ -72,6 +74,13 @@ All of it is checked by tests, and the two buckets were checked live with throwa
 - **The live database has no industries yet** (the seed was never run), so the fit check stays hidden on the live site until LuxuryBoma enters them. The prototype's industries are in `sample.ts` as `SAMPLE_INDUSTRIES` and appear only beside the sample godowns in development. Their thresholds are not verified; Tete to confirm before they go into the database (new migration or SQL).
 - Not done yet: saving a fit result (needs buyer sign-in), a `fitout_requests` table (the quote goes by WhatsApp for now), and a Fit check link in the header (there is no industry-first page; the listings' "For use as" choice does that job).
 - Checked with the sample godowns at desktop and phone widths in the dev server. The home page's existing "encountered URL data during prerendering" notice is unchanged.
+
+**Launch v1: three property types, no verification** (17 Dec 2026, Tete's brief the night before launch). How:
+
+- Database (`20261217000100`, `20261217000200`): `properties.property_type` limited to godown, apartment or house; `spec_definitions.applies_to text[]` (a fact can belong to several types; the console reads with `.contains("applies_to", [type])`); residential facts bedrooms, bathrooms, built-up area, land size, parking, furnishing, service charge, title deed, zoning (none required); `market_rates` (godown rent in KES per sq ft a month, bank mortgage rates in % a year, each with source, link and date; public reads active rows, only `lb_admin` writes, audited) seeded with researched figures (BuyRentKenya asking rents, 16 Dec 2026; banks' average mortgage rates from the KBA portal via Business Radar, 10 Nov 2026); `floor_plan` media kind. Tests in `tests/market-rates.test.ts`.
+- Console: a Type choice on the property form, Floor plans upload in the media section, and a **Market rates** page (`/admin/market-rates`, admin edits, others read).
+- Portal: type tabs and a bedrooms filter on `/properties`, price sorting, cards and pages that set the number buyers look at first large (a godown's floor area, a home's bedrooms) and show only filled-in details; contact order WhatsApp, call, then "Book a viewing" (a form that writes a WhatsApp or email message in the visitor's own app and stores nothing); a godown rent calculator (sq ft × rate × months, the listing's own rate plus the researched area ranges) and a mortgage estimate on sale listings, both marked as estimates with their sources; prices viewable in KES, USD, EUR, GBP or AED at the daily ExchangeRate-API rate (`fx.ts`, `Currency.tsx`, hidden if the rates can't be read); area only, never the street address; Vercel Web Analytics (cookieless) in the portal layout; draft `/privacy` and `/terms`, written to match what the site does, for the advocate's review. `/how-we-check`, `ProvenanceBar` and the "Verified by LuxuryBoma" band are gone. The fit check stays for godowns only and stays hidden until LuxuryBoma enters industries from market data.
+- Sold or let properties disappear at once: anything not `live`, or with no active listing, is not shown.
 
 **What remains, in order**
 
@@ -137,7 +146,12 @@ src/lib/portal/listings.ts        Cached public reads of live properties and act
 src/lib/portal/sample.ts          SAMPLE godowns and fit industries for local design work only (PORTAL_SAMPLE_LISTINGS=1)
 src/lib/portal/fit.ts             Pure fit-check rules and wording (unit-tested)
 src/app/sites/[site]/properties/[slug]/fit/  Fit check for one godown, by industry
-src/app/sites/[site]/how-we-check/  What each label means and the rules (public)
+src/app/sites/[site]/privacy/, terms/  Draft privacy notice and terms (advocate to review)
+src/lib/portal/money.ts           Pure money rules: currency conversion, rent per sq ft, mortgage repayment (unit-tested)
+src/lib/portal/fx.ts              Daily exchange rates (cached a day; hides the converter on failure)
+src/components/portal/Currency.tsx  Currency choice, <Money>, the header picker
+src/components/portal/Calculators.tsx, BookingForm.tsx  Rent and mortgage estimates; viewing request by WhatsApp or email
+src/app/console/market-rates/     Market rates panel (admin edits); rules in src/lib/console/market-rate-form.ts
 src/lib/supabase/public.ts        Cookieless anon client for cached public pages
 src/components/portal/            Listing card, filters, provenance bar, photo placeholder, drawing
 src/lib/console/access.ts         Console redirect rule used by the proxy (pure, unit-tested)
@@ -154,7 +168,7 @@ src/components/portal/Gallery.tsx Property page gallery: walkthrough video first
 scripts/pano-stills.mjs           Cuts ordinary photos from 360° panos (output stays outside the repo)
 src/app/lb/page.tsx               luxuryboma.com placeholder
 src/components/ProvenancePill.tsx Provenance label (LuxuryBoma identity)
-supabase/migrations/              Schema, in order (7 files)
+supabase/migrations/              Schema, in order (9 files)
 supabase/seed.sql                 SAMPLE data for local development only
 tests/helpers/db.ts               In-memory Postgres + a small Supabase auth shim
 tests/data-walls.test.ts          The wall and independence-rule tests
@@ -178,6 +192,8 @@ Visitors never see `/sites/...`; asking for it directly returns 404 because the 
 2. Realogic edits only price, availability and description on a listing.
 3. Every "From drawings" fact names its drawing and author, for example "Drawing A-101 rev C, Sketch3D Ltd (developer's architect)".
 4. A property goes live only after a LuxuryBoma site visit, and only a reviewer or admin publishes (an editor cannot publish their own work).
+Since 17 Dec 2026 the portal shows no verification at all (section 1), so rules 1, 3 and 7 now matter only inside the console and the database, where they are still enforced. Rule 5's ban on claiming independence still applies to any wording.
+
 5. **No ownership disclosure on the site** (Tete's decision, 25 Nov 2026). The site names only Realogic as the lister and LuxuryBoma as the checker. It does not mention Sketch3D, who owns each godown, or that Realogic and LuxuryBoma share an owner; there is no `DISCLOSURE` constant any more. **Consequence: the site must not claim the checking is independent.** Don't write "independent", "impartial", "unbiased" or similar anywhere on the portal or luxuryboma.com. Say only what is true: LuxuryBoma sets the labels, and Realogic can't edit or hide a verified fact. Tete was told the risks: discovery of the shared ownership later, and misleading-omission rules under consumer protection law. The advocate review of this wording is still open (section 13). Rule 3 is unchanged: a "From drawings" fact still names its drawing and author in its source.
 6. In v1, LuxuryBoma enters all listing data.
 7. While Tete is the only staff member, editor and reviewer are the same person. Facts where `reviewed_by = checked_by` must be shown as "self-reviewed" so the verification page never overstates the checking.
@@ -355,6 +371,10 @@ The prototype is the design source of truth, but it lives in claude.ai artifacts
 - The Realogic logo is an uploaded image in the prototype and on Realogic's invoice; the portal header currently shows the wordmark only.
 
 ## 13. Open items (do not guess; ask Tete)
+
+- **Turn on Web Analytics** in the Vercel dashboard (project `realogic` > Analytics > Enable); the code is in, but Vercel collects nothing until it is enabled.
+- Privacy notice: confirm the 12-month retention for enquiries that don't lead to a deal, and the advocate's review of `/privacy` and `/terms`.
+- After launch (Tete's list, 17 Dec 2026): buyer accounts with saved properties and new-listing alerts; a leads pipeline for Realogic's sales staff (WhatsApp people), with client staff seeing a simplified view; the apartment investment projection (1 to 5+ years, from sourced Kenyan return figures); godown fit by industry from market data; an area-level map (free tiles); rent affordability; LuxuryBoma's data processing agreement with Realogic; ODPC registration.
 
 - Realogic's domain.
 - Realogic's answers on lease vs sale, off-plan, listing other owners' properties, and who is on their team.

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CurrencyProvider, CurrencySelect, FxBridge } from "@/components/portal/Currency";
+import { getFxTable } from "@/lib/portal/fx";
 import { getSite, SITES } from "@/lib/sites";
 
 export function generateStaticParams() {
@@ -15,8 +18,7 @@ export async function generateMetadata({
   if (!site) return {};
   return {
     title: { default: site.name, template: `%s · ${site.name}` },
-    description:
-      "Industrial godowns with every key fact labelled and checked by LuxuryBoma.",
+    description: "Godowns, apartments and houses to let and for sale in and around Nairobi, from Realogic Properties.",
   };
 }
 
@@ -47,16 +49,28 @@ export default function PortalLayout({
   params,
 }: LayoutProps<"/sites/[site]">) {
   return (
-    <div className="flex min-h-screen flex-col bg-night text-night-ink">
-      <Suspense fallback={<HeaderPlaceholder />}>
-        <SiteHeader params={params} />
-      </Suspense>
-      <main className="flex-1">{children}</main>
-      <Suspense fallback={null}>
-        <SiteFooter params={params} />
-      </Suspense>
-    </div>
+    <CurrencyProvider>
+      <div className="flex min-h-screen flex-col bg-night text-night-ink">
+        <Suspense fallback={<HeaderPlaceholder />}>
+          <SiteHeader params={params} />
+        </Suspense>
+        <main className="flex-1">{children}</main>
+        <Suspense fallback={null}>
+          <SiteFooter params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <FxRates />
+        </Suspense>
+        {/* Vercel Web Analytics: page views, referrers, countries and devices, counted without cookies. */}
+        <Analytics />
+      </div>
+    </CurrencyProvider>
   );
+}
+
+/** The day's exchange rates, handed to the currency picker once read. */
+async function FxRates() {
+  return <FxBridge fx={await getFxTable()} />;
 }
 
 function HeaderPlaceholder() {
@@ -77,16 +91,19 @@ async function SiteHeader({ params }: { params: Params }) {
           <span className="text-[10px] font-semibold tracking-[3.5px] text-night-muted">{site.wordmarkSub}</span>
         </Link>
         <nav className="flex items-center gap-0.5">
-          {/* A Fit check link is added with that page (milestone 5). */}
-          <Link href="/properties" className={navLink}>
+          <Link href="/properties?type=godown" className={navLink}>
             Godowns
           </Link>
-          <Link href="/how-we-check" className={`${navLink} max-md:hidden`}>
-            How we check
+          <Link href="/properties?type=apartment" className={`${navLink} max-md:hidden`}>
+            Apartments
           </Link>
-          <Link href="/#services" className={`${navLink} max-md:hidden`}>
-            Services
+          <Link href="/properties?type=house" className={`${navLink} max-md:hidden`}>
+            Houses
           </Link>
+          <Link href="/properties" className={`${navLink} md:hidden`}>
+            All
+          </Link>
+          <CurrencySelect className="ml-1 max-sm:hidden" />
           <a
             href={`https://wa.me/${site.whatsapp}`}
             className="ml-1 flex min-h-11 items-center gap-2 rounded-[2px] bg-sky px-3 text-[15px] font-bold whitespace-nowrap text-night hover:bg-sky-hover sm:ml-2 sm:px-4"
@@ -121,18 +138,39 @@ async function SiteFooter({ params }: { params: Params }) {
           </a>
           <span className="text-night-muted">{site.postalAddress}, Kenya</span>
         </div>
-        <div className="flex flex-[1_1_240px] flex-col gap-2 font-lb text-sm leading-[21px]">
-          <span className="font-bold text-lb-on-night">Facts checked by LuxuryBoma</span>
-          <span className="text-night-muted">Every key fact is labelled with how it was checked.</span>
-          <Link href="/how-we-check" className="font-semibold text-sky hover:text-sky-hover">
-            How we check
+        <div className="flex flex-[1_1_200px] flex-col gap-2 text-sm leading-[21px]">
+          <span className="font-bold text-white">Browse</span>
+          <Link href="/properties?type=godown" className="text-sky hover:text-sky-hover">
+            Godowns
           </Link>
+          <Link href="/properties?type=apartment" className="text-sky hover:text-sky-hover">
+            Apartments
+          </Link>
+          <Link href="/properties?type=house" className="text-sky hover:text-sky-hover">
+            Houses
+          </Link>
+          <Link href="/#services" className="text-sky hover:text-sky-hover">
+            Services
+          </Link>
+          <label className="flex items-center gap-2 pt-1 text-night-muted sm:hidden">
+            Prices in <CurrencySelect />
+          </label>
         </div>
       </div>
       <div className="border-t border-night-line">
         <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-2 px-5 py-4 text-[13px] text-night-muted sm:px-8">
-          <span>© 2026 {site.legalName}</span>
-          <span className="font-lb">Powered by LuxuryBoma</span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1">
+            <span>© 2026 {site.legalName}</span>
+            <Link href="/privacy" className="hover:text-sky">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-sky">
+              Terms of use
+            </Link>
+          </span>
+          <span className="font-lb">
+            Powered by <span className="font-semibold text-lb-on-night">LuxuryBoma</span> · website, photos, video and 3D tours
+          </span>
         </div>
       </div>
     </footer>

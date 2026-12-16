@@ -68,7 +68,7 @@ export function publishCheck(input: PublishInput): PublishCheck {
     blockers.push("Only a LuxuryBoma reviewer or admin can publish. Ask one to review it.");
   }
   if (!input.siteVisitedOn) {
-    blockers.push("No site visit date. A property goes live only after a LuxuryBoma site visit.");
+    blockers.push("No site visit date. A property goes live only after LuxuryBoma has visited it for the photos and details.");
   }
   if (!input.listings.some((l) => l.status === "active")) {
     blockers.push("No active listing. Set a to-let or for-sale listing to Active, or the portal won't show it.");
@@ -87,11 +87,11 @@ export function publishCheck(input: PublishInput): PublishCheck {
     .map((f) => f.name);
   if (missing.length > 0) {
     warnings.push(
-      `Not yet checked: ${missing.join(", ")}. These are marked required; they show as “Not yet checked” until they are.`,
+      `Not yet entered: ${missing.join(", ")}. These are marked required; the portal leaves them off until they are entered.`,
     );
   }
   if (!input.facts.some((f) => f.label && CHECKED_LABELS.includes(f.label))) {
-    warnings.push("No fact has a value yet. The page will show “Not yet checked” throughout.");
+    warnings.push("No fact has a value yet. The page will show no details, only the description and photos.");
   }
 
   return { blockers, warnings };

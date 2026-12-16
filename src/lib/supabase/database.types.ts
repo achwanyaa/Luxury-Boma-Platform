@@ -612,6 +612,48 @@ export type Database = {
           },
         ]
       }
+      market_rates: {
+        Row: {
+          active: boolean
+          as_of: string
+          id: string
+          kind: string
+          label: string
+          rate_high: number
+          rate_low: number
+          sort_order: number
+          source: string
+          source_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          as_of: string
+          id?: string
+          kind: string
+          label: string
+          rate_high: number
+          rate_low: number
+          sort_order?: number
+          source: string
+          source_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          as_of?: string
+          id?: string
+          kind?: string
+          label?: string
+          rate_high?: number
+          rate_low?: number
+          sort_order?: number
+          source?: string
+          source_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       media: {
         Row: {
           caption: string | null
@@ -809,6 +851,7 @@ export type Database = {
       }
       spec_definitions: {
         Row: {
+          applies_to: string[]
           headline_label: string | null
           in_headline: boolean
           key: string
@@ -822,6 +865,7 @@ export type Database = {
           value_type: Database["public"]["Enums"]["spec_value_type"]
         }
         Insert: {
+          applies_to?: string[]
           headline_label?: string | null
           in_headline?: boolean
           key: string
@@ -835,6 +879,7 @@ export type Database = {
           value_type?: Database["public"]["Enums"]["spec_value_type"]
         }
         Update: {
+          applies_to?: string[]
           headline_label?: string | null
           in_headline?: boolean
           key?: string
@@ -1084,7 +1129,7 @@ export type Database = {
         | "not_enough_data"
       lead_stage: "new" | "visit_booked" | "visited" | "offer" | "won" | "lost"
       listing_status: "draft" | "active" | "paused" | "closed"
-      media_kind: "tour" | "photo" | "scan" | "video"
+      media_kind: "tour" | "photo" | "scan" | "video" | "floor_plan"
       property_status:
         | "draft"
         | "in_review"
@@ -1262,7 +1307,7 @@ export const Constants = {
       ],
       lead_stage: ["new", "visit_booked", "visited", "offer", "won", "lost"],
       listing_status: ["draft", "active", "paused", "closed"],
-      media_kind: ["tour", "photo", "scan", "video"],
+      media_kind: ["tour", "photo", "scan", "video", "floor_plan"],
       property_status: [
         "draft",
         "in_review",

@@ -4,13 +4,18 @@
 
 export const MEDIA_BUCKET = "property-media";
 
-export type UploadKind = "photo" | "video";
+export type UploadKind = "photo" | "video" | "floor_plan";
 
 const MB = 1024 * 1024;
 
 /** Per kind. The bucket itself allows 50 MB, the most a free Supabase project allows. */
 export const UPLOAD_RULES: Record<UploadKind, { types: Record<string, string>; maxBytes: number; describe: string }> = {
   photo: {
+    types: { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png" },
+    maxBytes: 10 * MB,
+    describe: "JPEG, WebP or PNG, up to 10 MB",
+  },
+  floor_plan: {
     types: { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png" },
     maxBytes: 10 * MB,
     describe: "JPEG, WebP or PNG, up to 10 MB",

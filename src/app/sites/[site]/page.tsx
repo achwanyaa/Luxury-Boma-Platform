@@ -3,18 +3,16 @@ import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/portal/ListingCard";
-import { ProvenancePill } from "@/components/ProvenancePill";
 import {
   applyFilters,
-  factByKey,
   locations,
   parseFilters,
-  SIZE_BANDS,
+  PROPERTY_TYPES,
+  TYPE_LABEL,
   whatsappLink,
-  type Fact,
-  type PortalProperty,
+  type PropertyType,
 } from "@/lib/portal/listing-model";
-import { getPortalListings } from "@/lib/portal/listings";
+import { getMarketRates, getPortalListings, type MarketRate } from "@/lib/portal/listings";
 import { getSite } from "@/lib/sites";
 
 const SERVICES = [
@@ -22,34 +20,35 @@ const SERVICES = [
   { title: "Electrical", text: "Power upgrades, lighting and backup power." },
   { title: "Plumbing", text: "Water storage, rainwater harvesting and drainage." },
   { title: "Maintenance", text: "Roofing, painting and repairs after you move in." },
-  { title: "Landscaping", text: "Yards, drainage and grounds." },
+  { title: "Landscaping", text: "Yards, gardens, drainage and grounds." },
 ];
 
-const LABELS = [
-  ["measured", "Measured on site by LuxuryBoma, with the tool and date on record."],
-  ["from_drawings", "Read from a named drawing, with its revision and author."],
-  ["declared", "Our word, not yet checked. Ask to see proof at your visit."],
-] as const;
+const TYPE_LINE: Record<PropertyType, string> = {
+  godown: "Warehouses to let and for sale, priced by the square foot.",
+  apartment: "Apartments to rent or own, with service charge and title on the listing.",
+  house: "Standalone and gated-community houses, with land size and title.",
+};
 
 const eyebrow = "text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase";
 const field = "flex flex-col gap-0.5 border-paper-line px-4 py-3 sm:border-r";
 const fieldLabel = "text-[11px] font-semibold tracking-[1px] text-muted uppercase";
 const fieldSelect = "min-h-8 w-full bg-transparent text-[16px] font-semibold text-navy";
 
-const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+const formatMonth = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${iso.slice(0, 10)}T00:00:00Z`),
   );
 
-/** One measured fact to show as the worked example, clear height first. */
-function exampleFact(listings: PortalProperty[]): { property: PortalProperty; fact: Fact } | null {
-  for (const key of ["clear_height", "floor_area", "loading_doors"]) {
-    for (const property of listings) {
-      const fact = factByKey(property, key);
-      if (fact?.label === "measured") return { property, fact };
-    }
-  }
-  return null;
+const trim = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(n < 10 ? 1 : 0).replace(/\.0$/, ""));
+
+/** The spread of one kind of researched rate, for the "know the numbers" band. */
+function spread(rates: MarketRate[], kind: MarketRate["kind"]) {
+  const rows = rates.filter((r) => r.kind === kind);
+  if (rows.length === 0) return null;
+  const low = Math.min(...rows.map((r) => r.low));
+  const high = Math.max(...rows.map((r) => r.high));
+  const asOf = rows.map((r) => r.asOf).sort()[0];
+  return { low, high, asOf, source: rows[0].source, sourceUrl: rows[0].sourceUrl, count: rows.length };
 }
 
 // The page is cached as a whole: its content is the same for every visitor,
@@ -61,15 +60,17 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
   const site = getSite((await params).site);
   if (!site) notFound();
 
-  const listings = await getPortalListings(site.slug);
+  const [listings, rates] = await Promise.all([getPortalListings(site.slug), getMarketRates()]);
   const featured = applyFilters(listings, parseFilters({})).slice(0, 3); // newest first
   const count = listings.length;
   const cover = featured.find((p) => p.photos.length > 0)?.photos[0];
-  const example = exampleFact(listings);
+  const byType = (type: PropertyType) => listings.filter((p) => p.type === type).length;
+  const rent = spread(rates, "godown_rent_sqft");
+  const mortgage = spread(rates, "mortgage_rate");
 
   return (
     <>
-      {/* Hero: the promise, over the newest godown's photo, and the search most visitors came for. */}
+      {/* Hero: what Realogic sells, over the newest listing's photo, and the search most visitors came for. */}
       <section className="relative flex min-h-[600px] flex-col">
         {cover ? (
           <>
@@ -82,28 +83,39 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
           <div className="photo-night absolute inset-0" aria-hidden="true" />
         )}
         <div className="relative mx-auto mt-auto flex w-full max-w-[1240px] flex-col gap-5 px-5 pt-24 pb-10 sm:px-8 sm:pb-12">
-          <div className="flex max-w-[760px] flex-col gap-3.5 bg-night/90 p-6 sm:p-8">
-            <span className={eyebrow}>Industrial godowns · Nairobi and surrounds</span>
+          <div className="flex max-w-[780px] flex-col gap-3.5 bg-night/90 p-6 sm:p-8">
+            <span className={eyebrow}>Godowns · Apartments · Houses · Nairobi and surrounds</span>
             <h1 className="display text-[56px] leading-[54px] tracking-[-1px] text-white sm:text-[84px] sm:leading-[80px]">
-              Measured before it&apos;s listed.
+              Room to work. Room to live.
             </h1>
-            <p className="max-w-[600px] text-[17px] leading-[27px] text-night-soft sm:text-[18px] sm:leading-[28px]">
-              Every floor area, clear height and loading door carries a label that says how we know it. LuxuryBoma sets
-              the labels, and we can&apos;t change them.
+            <p className="max-w-[620px] text-[17px] leading-[27px] text-night-soft sm:text-[18px] sm:leading-[28px]">
+              Every property here is one {site.name} has the right to let or sell, so you deal with us directly: one
+              number, one team, from the first message to the keys.
             </p>
           </div>
 
-          <Form action="/properties" className="flex max-w-[920px] flex-col overflow-hidden rounded-[2px] bg-white sm:flex-row">
+          <Form action="/properties" className="flex max-w-[980px] flex-col overflow-hidden rounded-[2px] bg-white sm:flex-row">
             <label className={`${field} flex-1 border-b sm:border-b-0`}>
-              <span className={fieldLabel}>Deal</span>
+              <span className={fieldLabel}>Looking for</span>
+              <select name="type" defaultValue="" className={fieldSelect}>
+                <option value="">Any property</option>
+                {PROPERTY_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {TYPE_LABEL[t].one === "House" ? "A house" : `A ${TYPE_LABEL[t].one.toLowerCase()}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={`${field} flex-1 border-b sm:border-b-0`}>
+              <span className={fieldLabel}>To</span>
               <select name="deal" defaultValue="" className={fieldSelect}>
-                <option value="">To let or buy</option>
-                <option value="lease">To let</option>
-                <option value="sale">For sale</option>
+                <option value="">Rent or buy</option>
+                <option value="lease">Rent</option>
+                <option value="sale">Buy</option>
               </select>
             </label>
             {locations(listings).length > 1 && (
-              <label className={`${field} flex-1 border-b sm:border-b-0`}>
+              <label className={`${field} flex-1`}>
                 <span className={fieldLabel}>Area</span>
                 <select name="location" defaultValue="" className={fieldSelect}>
                   <option value="">Any area</option>
@@ -115,39 +127,54 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
                 </select>
               </label>
             )}
-            <label className={`${field} flex-1`}>
-              <span className={fieldLabel}>Floor area</span>
-              <select name="size" defaultValue="" className={fieldSelect}>
-                <option value="">Any size</option>
-                {SIZE_BANDS.map((b) => (
-                  <option key={b.key} value={b.key}>
-                    {b.label}
-                  </option>
-                ))}
-              </select>
-            </label>
             <button type="submit" className="min-h-16 bg-blue px-8 text-[16px] font-bold text-white hover:bg-blue-hover">
-              {count > 0 ? `Show ${count} ${count === 1 ? "godown" : "godowns"}` : "Find godowns"}
+              {count > 0 ? `Show ${count} ${count === 1 ? "property" : "properties"}` : "Search"}
             </button>
           </Form>
         </div>
       </section>
 
-      {/* Numbers first: the newest godowns. */}
+      {/* What we sell, by type, as numbers. Godowns lead: they are most of the business. */}
+      <section className="border-b border-night-line">
+        <div className="mx-auto grid max-w-[1240px] grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr]">
+          {PROPERTY_TYPES.map((type) => {
+            const n = byType(type);
+            return (
+              <Link
+                key={type}
+                href={`/properties?type=${type}`}
+                className="group flex flex-col gap-2 border-night-line px-5 py-9 not-last:border-b sm:px-8 sm:not-last:border-r sm:not-last:border-b-0"
+              >
+                <span className="flex items-baseline gap-3">
+                  <span className={`display tracking-[-1px] ${n > 0 ? "text-white" : "text-night-control"} ${type === "godown" ? "text-[96px] leading-[84px]" : "text-[72px] leading-[64px]"}`}>
+                    {n}
+                  </span>
+                  <span className="text-[20px] font-bold text-white group-hover:text-sky">{TYPE_LABEL[type].many}</span>
+                </span>
+                <span className="max-w-[340px] text-sm leading-[21px] text-night-muted">
+                  {n > 0 ? TYPE_LINE[type] : "None listed right now. Tell us what you need and we'll look."}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Numbers first: the newest listings. */}
       <section className="mx-auto flex max-w-[1240px] flex-col gap-9 px-5 py-16 sm:px-8 sm:py-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-2.5">
             <span className={eyebrow}>
-              Available now and soon
+              Newest listings
               {featured.some((p) => p.sample) && <span className="text-night-amber"> · sample data, not real</span>}
             </span>
             <h2 className="display text-[48px] leading-[48px] tracking-[-1px] text-white sm:text-[56px] sm:leading-[56px]">
-              Numbers first.
+              Available now and soon.
             </h2>
           </div>
           {count > 0 && (
             <Link href="/properties" className="flex min-h-11 items-center text-[15px] font-bold text-sky hover:text-sky-hover">
-              All {count} {count === 1 ? "godown" : "godowns"}
+              {count === 1 ? "See the listing" : `All ${count} properties`}
             </Link>
           )}
         </div>
@@ -160,10 +187,10 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
           </div>
         ) : (
           <div className="flex flex-col items-start gap-3 border border-dashed border-night-control p-7">
-            <h3 className="text-xl font-bold text-white">Our first listings are being checked</h3>
+            <h3 className="text-xl font-bold text-white">Our first listings are on their way</h3>
             <p className="max-w-[600px] leading-[25px] text-night-soft">
-              We list a godown only after LuxuryBoma has visited the site and checked its facts. Tell us the size, area
-              and date you need, and we&apos;ll contact you when a godown is ready.
+              Tell us what you&apos;re looking for, the area and when you need it, and we&apos;ll contact you when
+              something fits.
             </p>
             <a
               href={whatsappLink(site.whatsapp, site.name)}
@@ -175,55 +202,65 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
         )}
       </section>
 
-      {/* How to read the numbers, on paper. */}
-      <section className="bg-paper text-navy">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-9 px-5 py-16 sm:px-8 sm:py-20">
-          <div className="flex max-w-[760px] flex-col gap-2.5">
-            <span className="text-[11px] font-semibold tracking-[1.4px] text-muted uppercase">How to read our numbers</span>
-            <h2 className="display text-[44px] leading-[46px] tracking-[-1px] sm:text-[56px] sm:leading-[56px]">
-              Every number shows its working.
-            </h2>
-          </div>
-
-          {example && (
-            <div className="flex flex-wrap items-center gap-x-12 gap-y-5 border-t-2 border-b border-t-navy border-b-paper-rule py-7">
-              <div className="flex flex-col gap-1">
-                <span className="text-[13px] font-semibold text-muted">
-                  {example.fact.name} · {example.property.name}
-                </span>
-                <span className="display text-[88px] leading-[80px] tracking-[-1px] sm:text-[120px] sm:leading-[104px]">
-                  {example.fact.display}
-                </span>
-              </div>
-              <div className="flex flex-[1_1_340px] flex-col items-start gap-3">
-                <ProvenancePill kind="measured" />
-                <span className="text-[18px] leading-7">
-                  {[example.fact.method, example.fact.checkedOn && `by LuxuryBoma, on ${formatDate(example.fact.checkedOn)}`]
-                    .filter(Boolean)
-                    .join(", ")}
-                  .
-                </span>
-                <span className="text-[15px] text-muted">If this number ever changes, the earlier one stays on the record.</span>
-              </div>
+      {/* Market numbers on paper: what godowns rent for and what banks charge, with the source of each. */}
+      {(rent || mortgage) && (
+        <section className="bg-paper text-navy">
+          <div className="mx-auto flex max-w-[1240px] flex-col gap-9 px-5 py-16 sm:px-8 sm:py-20">
+            <div className="flex max-w-[760px] flex-col gap-2.5">
+              <span className="text-[11px] font-semibold tracking-[1.4px] text-muted uppercase">Before you call</span>
+              <h2 className="display text-[44px] leading-[46px] tracking-[-1px] sm:text-[56px] sm:leading-[56px]">
+                Know the going rate.
+              </h2>
+              <p className="text-[16px] leading-[25px] text-muted">
+                Every godown and every home for sale has a calculator on its page, worked from these numbers. They are
+                estimates from public sources, not quotes.
+              </p>
             </div>
-          )}
-
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
-            {LABELS.map(([kind, text]) => (
-              <div key={kind} className="flex flex-col items-start gap-2.5">
-                <ProvenancePill kind={kind} />
-                <span className="text-[15px] leading-[23px]">{text}</span>
-              </div>
-            ))}
-            <div className="flex flex-col gap-2.5">
-              <Link href="/how-we-check" className="flex min-h-6 items-center text-[15px] font-bold text-blue hover:text-blue-hover">
-                All six labels, explained
-              </Link>
-              <span className="text-[15px] leading-[23px] text-muted">Including indicative, not found and not yet checked.</span>
+            <div className="grid gap-px border-y-2 border-navy bg-paper-rule sm:grid-cols-2">
+              {rent && (
+                <div className="flex flex-col gap-2 bg-paper py-7 sm:pr-8">
+                  <span className="text-[13px] font-semibold text-muted">Godown asking rents around Nairobi</span>
+                  <span className="display text-[72px] leading-[66px] tracking-[-1px] sm:text-[96px] sm:leading-[86px]">
+                    {trim(rent.low)}–{trim(rent.high)}
+                    <span className="text-[28px] text-muted sm:text-[34px]"> KES / sq ft</span>
+                  </span>
+                  <span className="text-[15px] leading-[23px]">a month, across {rent.count} areas.</span>
+                  <span className="text-[13px] leading-5 text-muted">
+                    {rent.sourceUrl ? (
+                      <a href={rent.sourceUrl} className="underline hover:text-blue" rel="noopener">
+                        {rent.source}
+                      </a>
+                    ) : (
+                      rent.source
+                    )}
+                    , {formatMonth(rent.asOf)}.
+                  </span>
+                </div>
+              )}
+              {mortgage && (
+                <div className="flex flex-col gap-2 bg-paper py-7 sm:pl-8">
+                  <span className="text-[13px] font-semibold text-muted">Mortgage rates at Kenyan banks</span>
+                  <span className="display text-[72px] leading-[66px] tracking-[-1px] sm:text-[96px] sm:leading-[86px]">
+                    {trim(mortgage.low)}–{trim(mortgage.high)}
+                    <span className="text-[28px] text-muted sm:text-[34px]"> %</span>
+                  </span>
+                  <span className="text-[15px] leading-[23px]">a year, across {mortgage.count} banks.</span>
+                  <span className="text-[13px] leading-5 text-muted">
+                    {mortgage.sourceUrl ? (
+                      <a href={mortgage.sourceUrl} className="underline hover:text-blue" rel="noopener">
+                        {mortgage.source}
+                      </a>
+                    ) : (
+                      mortgage.source
+                    )}
+                    , {formatMonth(mortgage.asOf)}.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* After you move in */}
       <section id="services" className="mx-auto flex max-w-[1240px] scroll-mt-4 flex-wrap items-start gap-10 px-5 py-16 sm:px-8 sm:py-20">
@@ -233,8 +270,8 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
             One team for the building.
           </h2>
           <p className="max-w-[440px] text-[15px] leading-[24px] text-night-soft">
-            {site.legalName} fits out and maintains the godowns it lets and sells, so the changes you need are quoted
-            and done by one team.
+            {site.legalName} fits out and maintains the properties it lets and sells, so the changes you need are
+            quoted and done by one team.
           </p>
         </div>
         <div className="grid flex-[1.6_1_520px] grid-cols-1 gap-px border border-night-line bg-night-line sm:grid-cols-2 lg:grid-cols-3">
@@ -252,7 +289,7 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
       <section className="bg-sky text-night">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-5 py-12 sm:px-8">
           <h2 className="display max-w-[640px] text-[40px] leading-[42px] tracking-[-1px] sm:text-[48px] sm:leading-[50px]">
-            Tell us the size and when. We&apos;ll reply on WhatsApp.
+            Tell us what you need and when. We&apos;ll reply on WhatsApp.
           </h2>
           <div className="flex flex-wrap gap-2.5">
             <a

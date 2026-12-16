@@ -54,6 +54,7 @@ export async function recordUpload(propertyId: string, kind: UploadKind, path: s
   }
 
   const photos = property.media.filter((m) => m.kind === "photo");
+  const plans = property.media.filter((m) => m.kind === "floor_plan");
   const oldVideos = property.media.filter((m) => m.kind === "video");
   const row = {
     client_id: property.client_id,
@@ -61,7 +62,7 @@ export async function recordUpload(propertyId: string, kind: UploadKind, path: s
     kind,
     file_path: path,
     caption: caption.trim().slice(0, CAPTION_LIMIT) || null,
-    sort_order: kind === "photo" ? nextSortOrder(photos) : 0,
+    sort_order: kind === "photo" ? nextSortOrder(photos) : kind === "floor_plan" ? nextSortOrder(plans) : 0,
     // The first photo becomes the main one (cards and the share image use it).
     is_main: kind === "photo" && !photos.some((p) => p.is_main),
   };
@@ -76,7 +77,7 @@ export async function recordUpload(propertyId: string, kind: UploadKind, path: s
     await supabase.from("media").delete().eq("id", old.id);
     if (old.file_path) await supabase.storage.from(MEDIA_BUCKET).remove([old.file_path]);
   }
-  return done(property, kind === "video" ? "Video walkthrough saved." : "Photo added.");
+  return done(property, kind === "video" ? "Video walkthrough saved." : kind === "floor_plan" ? "Floor plan added." : "Photo added.");
 }
 
 /** Removes a file the browser uploaded when the upload itself failed part-way. */
@@ -156,7 +157,8 @@ export async function deleteMedia(propertyId: string, mediaId: string): Promise<
       .toSorted((a, b) => a.sort_order - b.sort_order)[0];
     if (next) await supabase.from("media").update({ is_main: true }).eq("id", next.id);
   }
-  return done(property, item.kind === "photo" ? "Photo removed." : item.kind === "video" ? "Video removed." : "Removed.");
+  const removed: Record<string, string> = { photo: "Photo removed.", video: "Video removed.", floor_plan: "Floor plan removed." };
+  return done(property, removed[item.kind] ?? "Removed.");
 }
 
 export async function saveTourLink(propertyId: string, _prev: MediaResult | undefined, formData: FormData): Promise<MediaResult> {

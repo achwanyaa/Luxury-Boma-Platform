@@ -131,16 +131,14 @@ export function verdictReason(fit: FitResult): string {
     }
     case "not_enough_data": {
       const row = first("not_enough_data");
-      return row ? `${row.fact?.name ?? row.requirement.needText} is not checked yet.` : "No needs are set for this industry yet.";
+      return row ? `${row.fact?.name ?? row.requirement.needText} isn't on record yet. Ask us.` : "No needs are set for this industry yet.";
     }
     case "fits_with_changes": {
       const gaps = fit.rows.filter((r) => r.result === "fixable").map((r) => lowerFirst(r.requirement.needText));
       return `${met} of ${total} needs met. Can be fixed: ${gaps.join("; ")}.`;
     }
     case "fits":
-      return fit.rows.some((r) => r.declaredOnly)
-        ? `All ${total} needs met, some on our word only.`
-        : `All ${total} needs met.`;
+      return `All ${total} needs met.`;
   }
 }
 

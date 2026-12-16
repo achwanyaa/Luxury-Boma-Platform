@@ -33,11 +33,9 @@ export function RowResultText({ row }: { row: FitRow }) {
   const note =
     row.result === "fixable"
       ? (row.requirement.fixNote ?? "We can fix this. Ask for a quote.")
-      : row.declaredOnly
-        ? "Meets on our word only. Ask to see proof at your visit."
-        : row.result === "not_enough_data"
-          ? "Not checked yet, so it can't count."
-          : null;
+      : row.result === "not_enough_data"
+        ? "We don't have this detail on record yet, so it can't count. Ask us."
+        : null;
   return (
     <span className="flex flex-col gap-1">
       <b className={`text-[13px] font-bold tracking-[0.5px] uppercase ${ROW_ON_PAPER[row.result]}`}>{ROW_LABEL[row.result]}</b>

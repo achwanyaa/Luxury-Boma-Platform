@@ -1,6 +1,14 @@
 import Form from "next/form";
 import Link from "next/link";
-import { filtersToQuery, SIZE_BANDS, SORTS, type ListingFilters as Filters } from "@/lib/portal/listing-model";
+import {
+  BEDROOM_CHOICES,
+  filtersToQuery,
+  PROPERTY_TYPES,
+  SIZE_BANDS,
+  SORTS,
+  TYPE_LABEL,
+  type ListingFilters as Filters,
+} from "@/lib/portal/listing-model";
 import { AutoSubmit } from "./AutoSubmit";
 
 // The search bar on /properties. A plain GET form, so it works before any
@@ -36,26 +44,58 @@ export function ListingFilters({
     );
   };
 
+  const typeTab = (type: Filters["type"]) => {
+    const active = filters.type === type;
+    // Bedrooms mean nothing for a godown, and a godown's use means nothing for a home.
+    const change: Partial<Filters> =
+      type === "godown" || type === null ? { type, beds: null } : { type, use: null };
+    return (
+      <Link
+        key={type ?? "all"}
+        href={hrefWith(change)}
+        aria-current={active ? "page" : undefined}
+        className={`flex min-h-11 shrink-0 items-center border-b-2 px-1 text-[17px] font-bold whitespace-nowrap ${
+          active ? "border-sky text-white" : "border-transparent text-night-muted hover:text-white"
+        }`}
+      >
+        {type ? TYPE_LABEL[type].many : "Everything"}
+      </Link>
+    );
+  };
+
+  const homes = filters.type === "apartment" || filters.type === "house";
+
   return (
-    <Form action="/properties" className="flex flex-col gap-3">
+    <Form action="/properties" className="flex flex-col gap-4">
       <AutoSubmit />
+      <div className="-mx-5 flex gap-6 overflow-x-auto px-5 sm:mx-0 sm:px-0" role="group" aria-label="Property type">
+        {[null, ...PROPERTY_TYPES].map(typeTab)}
+      </div>
       <div className="flex overflow-hidden rounded-[2px] border border-night-control sm:w-fit" role="group" aria-label="Deal">
-        {dealTab(null, "All")}
+        {dealTab(null, "Buy or rent")}
         {dealTab("lease", "To let")}
         {dealTab("sale", "For sale")}
       </div>
+      {filters.type && <input type="hidden" name="type" value={filters.type} />}
       {filters.deal && <input type="hidden" name="deal" value={filters.deal} />}
       {/* The area is picked with the chips below. */}
       {filters.location && <input type="hidden" name="location" value={filters.location} />}
 
-      <div
-        className={`grid grid-cols-2 gap-2.5 ${
-          industries.length > 0
-            ? "md:grid-cols-[minmax(0,240px)_minmax(0,240px)_minmax(0,280px)_auto]"
-            : "md:grid-cols-[minmax(0,260px)_minmax(0,260px)_auto]"
-        }`}
-      >
-        <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase">
+      <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-wrap md:items-end">
+        {homes && (
+          <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase md:w-[200px]">
+            Bedrooms
+            <select name="beds" defaultValue={filters.beds ?? ""} className={selectClass}>
+              <option value="">Any</option>
+              {BEDROOM_CHOICES.map((b) => (
+                <option key={b.key} value={b.key}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase md:w-[220px]">
           Size
           <select name="size" defaultValue={filters.size ?? ""} className={selectClass}>
             <option value="">Any size</option>
@@ -66,7 +106,7 @@ export function ListingFilters({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase">
+        <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase md:w-[220px]">
           Sort
           <select name="sort" defaultValue={filters.sort} className={selectClass}>
             {SORTS.map((s) => (
@@ -76,9 +116,9 @@ export function ListingFilters({
             ))}
           </select>
         </label>
-        {industries.length > 0 && (
-          <label className="col-span-2 flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-sky uppercase md:col-span-1">
-            For use as
+        {industries.length > 0 && !homes && (
+          <label className="col-span-2 flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-sky uppercase md:w-[260px]">
+            Godown for use as
             <select name="use" defaultValue={filters.use ?? ""} className={`${selectClass} border-sky`}>
               <option value="">Any use</option>
               {industries.map((i) => (
@@ -92,7 +132,7 @@ export function ListingFilters({
         <button
           type="submit"
           // Changes apply on their own once JavaScript has loaded; the button is the fallback.
-          className="col-span-2 min-h-12 self-end rounded-[2px] bg-sky px-6 text-[15px] font-bold text-night hover:bg-sky-hover md:col-span-1 md:w-fit"
+          className="col-span-2 min-h-12 self-end rounded-[2px] bg-sky px-6 text-[15px] font-bold text-night hover:bg-sky-hover md:w-fit"
         >
           Search
         </button>

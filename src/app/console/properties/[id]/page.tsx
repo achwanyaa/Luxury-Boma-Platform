@@ -56,6 +56,10 @@ async function PropertyHub({ params }: Pick<PageProps<"/console/properties/[id]"
     .filter((m) => m.kind === "photo")
     .toSorted((a, b) => a.sort_order - b.sort_order)
     .map((m) => ({ id: m.id, url: fileUrl(m), caption: m.caption ?? "", isMain: m.is_main }));
+  const floorPlans = property.media
+    .filter((m) => m.kind === "floor_plan")
+    .toSorted((a, b) => a.sort_order - b.sort_order)
+    .map((m) => ({ id: m.id, url: fileUrl(m), caption: m.caption ?? "", isMain: false }));
   const video = property.media.find((m) => m.kind === "video");
   const tour = property.media.find((m) => m.kind === "tour");
   const documents = property.documents
@@ -113,6 +117,7 @@ async function PropertyHub({ params }: Pick<PageProps<"/console/properties/[id]"
             propertyId={property.id}
             clientId={property.client_id}
             photos={photos}
+            floorPlans={floorPlans}
             video={video ? { id: video.id, url: fileUrl(video) } : null}
             tourUrl={tour?.url ?? null}
           />

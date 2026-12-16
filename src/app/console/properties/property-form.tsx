@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { slugify, type PropertyField, type PropertyInput } from "@/lib/console/property-form";
+import {
+  PROPERTY_TYPE_LABEL,
+  PROPERTY_TYPES,
+  slugify,
+  type PropertyField,
+  type PropertyInput,
+} from "@/lib/console/property-form";
 import type { ClientOption } from "@/lib/console/properties";
 import { ui } from "../ui";
 import type { PropertyFormState } from "./actions";
@@ -113,6 +119,18 @@ function Fields({
               Listed for <strong>{clients.find((c) => c.id === values.client_id)?.name ?? "its client"}</strong>
             </p>
           </>
+        )}
+        {field(
+          "property_type",
+          "Type",
+          <select name="property_type" defaultValue={values.property_type || "godown"} required className={ui.input}>
+            {PROPERTY_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {PROPERTY_TYPE_LABEL[t]}
+              </option>
+            ))}
+          </select>,
+          "Decides which details the Facts section asks for. Details already entered stay saved if you change it.",
         )}
         <div className={group}>
           {field("reference", "Reference", text("reference", { required: true, placeholder: "RL-RFK-A7" }), "The client's own unit reference.")}

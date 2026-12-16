@@ -76,7 +76,7 @@ export async function getPublishInput(propertyId: string, role: string) {
     .maybeSingle();
   if (!property) return null;
   const [{ data: defs }, { data: values }] = await Promise.all([
-    supabase.from("spec_definitions").select("key, name, required_to_publish").eq("property_type", property.property_type),
+    supabase.from("spec_definitions").select("key, name, required_to_publish").contains("applies_to", [property.property_type]),
     supabase.from("spec_values").select("spec_key, label, source").eq("property_id", propertyId).is("space_id", null),
   ]);
   const byKey = new Map((values ?? []).map((v) => [v.spec_key, v]));

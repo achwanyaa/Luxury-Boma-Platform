@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { verdictReason, type FitResult } from "@/lib/portal/fit";
-import { factByKey, whatsappLink, type PortalProperty } from "@/lib/portal/listing-model";
+import { CARD_FACTS, shownFact, typeWord, whatsappLink, type PortalProperty } from "@/lib/portal/listing-model";
 import { VerdictTag } from "./FitBits";
 import { BigFigure } from "./BigFigure";
-import { dealSummary, SampleTag, SmallFacts } from "./ListingCard";
+import { dealSummary, OfferPrice, SampleTag, SmallFacts } from "./ListingCard";
 import { PropertyPhoto } from "./PropertyPhoto";
-import { ProvenanceBar } from "./ProvenanceBar";
 
 // One result on /properties: photo beside the numbers, wide enough to read
 // every figure at a glance.
@@ -18,7 +17,7 @@ export function ListingRow({
   property: PortalProperty;
   siteName: string;
   whatsapp: string;
-  /** The fit for the industry the buyer picked, when they picked one. */
+  /** The fit for the industry the buyer picked, when they picked one (godowns only). */
   fit?: FitResult;
 }) {
   const location = [property.areaLabel, property.near].filter(Boolean).join(" · ");
@@ -29,12 +28,12 @@ export function ListingRow({
         {property.sample && <SampleTag />}
       </div>
       <div className="flex min-w-0 flex-col gap-3.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="text-[22px] font-bold text-white">{property.name}</h2>
+        <div className="flex flex-col gap-1">
           <span className="text-sm text-night-muted">{dealSummary(property)}</span>
+          <h2 className="text-[22px] font-bold text-white">{property.name}</h2>
+          {location && <span className="text-sm text-night-muted">{location}</span>}
         </div>
-        {location && <span className="-mt-2.5 text-sm text-night-muted">{location}</span>}
-        <BigFigure fact={factByKey(property, "floor_area")} />
+        <BigFigure fact={shownFact(property, CARD_FACTS[property.type].big)} />
         <SmallFacts property={property} />
         {fit && (
           <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm leading-[21px] text-night-soft">
@@ -48,13 +47,12 @@ export function ListingRow({
             </Link>
           </p>
         )}
-        <ProvenanceBar facts={property.facts} compact onDark />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col">
             {property.offers.map((o, i) => (
               <span key={o.deal} className={i === 0 ? "text-xl font-bold text-white" : "text-sm text-night-muted"}>
                 {i > 0 && "or "}
-                {o.priceText}
+                <OfferPrice offer={o} />
                 {property.offers.length > 1 && (o.deal === "lease" ? " to let" : " to buy")}
               </span>
             ))}
@@ -62,15 +60,16 @@ export function ListingRow({
           <div className="flex gap-2">
             <a
               href={whatsappLink(whatsapp, siteName, property)}
+              aria-label={`WhatsApp us about ${property.name}`}
               className="flex min-h-12 items-center rounded-[2px] bg-sky px-5 text-[15px] font-bold text-night hover:bg-sky-hover"
             >
               WhatsApp
             </a>
             <Link
               href={`/properties/${property.slug}`}
-              className="flex min-h-12 items-center rounded-[2px] border border-night-border px-5 text-[15px] font-bold text-white hover:border-sky"
+              className="flex min-h-12 items-center rounded-[2px] border border-night-border px-5 text-[15px] font-bold whitespace-nowrap text-white hover:border-sky"
             >
-              View godown
+              View {typeWord(property)}
             </Link>
           </div>
         </div>

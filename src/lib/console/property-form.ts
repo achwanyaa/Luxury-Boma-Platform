@@ -14,9 +14,19 @@ export const STATUS_LABEL: Record<PropertyStatus, string> = {
 
 export const STATUS_ORDER: PropertyStatus[] = ["draft", "in_review", "live", "paused", "sold_or_leased"];
 
+/** What kind of property it is: decides which details the console asks for. */
+export const PROPERTY_TYPES = ["godown", "apartment", "house"] as const;
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+export const PROPERTY_TYPE_LABEL: Record<PropertyType, string> = {
+  godown: "Godown",
+  apartment: "Apartment",
+  house: "House",
+};
+
 /** The fields the form edits, as the user typed them. */
 export type PropertyInput = {
   client_id: string;
+  property_type: string;
   reference: string;
   name: string;
   slug: string;
@@ -32,6 +42,7 @@ export type PropertyInput = {
 
 export const PROPERTY_FIELDS = [
   "client_id",
+  "property_type",
   "reference",
   "name",
   "slug",
@@ -51,6 +62,7 @@ export type FieldErrors = Partial<Record<PropertyField, string>>;
 /** What the database row receives. Blank optional fields become null. */
 export type PropertyValues = {
   client_id: string;
+  property_type: PropertyType;
   reference: string;
   name: string;
   slug: string;
@@ -64,9 +76,10 @@ export type PropertyValues = {
   site_visited_on: string | null;
 };
 
-export const EMPTY_PROPERTY: PropertyInput = Object.fromEntries(
-  PROPERTY_FIELDS.map((f) => [f, ""]),
-) as PropertyInput;
+export const EMPTY_PROPERTY: PropertyInput = {
+  ...(Object.fromEntries(PROPERTY_FIELDS.map((f) => [f, ""])) as PropertyInput),
+  property_type: "godown",
+};
 
 /** Row from the database -> form input. */
 export function propertyToInput(row: Partial<Record<PropertyField, string | number | null>>): PropertyInput {
@@ -80,7 +93,9 @@ export function readPropertyForm(form: { get(name: string): unknown }): Property
   return Object.fromEntries(
     PROPERTY_FIELDS.map((f) => {
       const raw = form.get(f);
-      return [f, typeof raw === "string" ? raw.trim() : ""];
+      const text = typeof raw === "string" ? raw.trim() : "";
+      // Godown is the default type, as in the database.
+      return [f, f === "property_type" && text === "" ? "godown" : text];
     }),
   ) as PropertyInput;
 }
@@ -118,6 +133,9 @@ export function validateProperty(
   const errors: FieldErrors = {};
 
   if (!UUID_RULE.test(input.client_id)) errors.client_id = "Choose the client this property is listed for.";
+  if (!(PROPERTY_TYPES as readonly string[]).includes(input.property_type)) {
+    errors.property_type = "Choose godown, apartment or house.";
+  }
   if (!input.reference) errors.reference = "Enter the reference, for example RL-RFK-A7.";
   if (!input.name) errors.name = "Enter the property's name.";
   if (!input.slug) errors.slug = "Enter the web address part, for example godown-a7.";
@@ -148,6 +166,7 @@ export function validateProperty(
     ok: true,
     values: {
       client_id: input.client_id,
+      property_type: input.property_type as PropertyType,
       reference: input.reference,
       name: input.name,
       slug: input.slug,

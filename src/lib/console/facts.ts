@@ -29,7 +29,7 @@ export async function getFactsForProperty(propertyId: string, propertyType: stri
     supabase
       .from("spec_definitions")
       .select("key, name, spec_group, value_type, unit, required_to_publish, sort_order")
-      .eq("property_type", propertyType)
+      .contains("applies_to", [propertyType])
       .order("sort_order"),
     supabase
       .from("spec_values")
