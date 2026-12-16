@@ -1,12 +1,48 @@
 import Link from "next/link";
-import { DEAL_LABEL, headlineFacts, squareFeet, whatsappLink, type PortalProperty } from "@/lib/portal/listing-model";
+import { DEAL_LABEL, factByKey, whatsappLink, type PortalProperty } from "@/lib/portal/listing-model";
+import { BigFigure } from "./BigFigure";
 import { PropertyPhoto } from "./PropertyPhoto";
 import { ProvenanceBar } from "./ProvenanceBar";
 
-// One result on the listings grid: photo, deal badges, price, the four key
-// numbers buyers filter on, and how those numbers were checked.
+// The portal's godown cards: the floor area set large, then the three other
+// numbers buyers decide on, then price and how the facts were checked.
 
-const CARD_FACTS = ["floor_area", "clear_height", "loading_doors", "power_supply"];
+const SMALL_FACTS = [
+  { key: "clear_height", label: "clear height" },
+  { key: "loading_doors", label: "loading doors" },
+  { key: "power_supply", label: "power" },
+];
+
+export function dealSummary(property: PortalProperty): string {
+  const deals = property.offers.map((o) => o.deal);
+  const deal = deals.length > 1 ? "To let or buy" : DEAL_LABEL[deals[0]];
+  return `${deal} · ${property.offers[0].availabilityText.replace(/^Available /, "")}`;
+}
+
+export function SmallFacts({ property }: { property: PortalProperty }) {
+  return (
+    <dl className="grid grid-cols-3 gap-4">
+      {SMALL_FACTS.map(({ key, label }) => {
+        const fact = factByKey(property, key);
+        const checked = fact && fact.label !== "not_yet_checked";
+        return (
+          <div key={key} className="flex flex-col gap-0.5 border-t border-night-line pt-2.5">
+            <dt className="order-last text-xs text-night-muted">{label}</dt>
+            <dd className={checked ? "text-lg font-bold text-white" : "text-base font-medium text-night-muted"}>
+              {checked ? fact.display : "Not checked"}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+export function SampleTag() {
+  return (
+    <span className="absolute top-3 right-3 rounded-chip bg-night-amber px-2 py-1 text-xs font-bold text-night">SAMPLE</span>
+  );
+}
 
 export function ListingCard({
   property,
@@ -17,95 +53,34 @@ export function ListingCard({
   siteName: string;
   whatsapp: string;
 }) {
-  const headline = headlineFacts(property);
-  const keyFacts = CARD_FACTS.map((key) => headline.find((f) => f.key === key)).filter((f) => f !== undefined);
   const offer = property.offers[0];
-  const location = [property.areaLabel, property.near].filter(Boolean).join(" · ");
-
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-[0_6px_24px_rgba(12,27,51,0.10)]">
-      <div className="relative">
-        <PropertyPhoto property={property} className="aspect-[4/3]" />
-        <div className="absolute top-3 left-3 flex gap-1.5">
-          {property.offers.map((o) => (
-            <span
-              key={o.deal}
-              className="rounded-chip bg-white/95 px-2 py-1 text-xs font-bold tracking-[0.3px] text-navy uppercase shadow-sm"
-            >
-              {DEAL_LABEL[o.deal]}
-            </span>
-          ))}
-        </div>
-        {property.sample && (
-          <span className="absolute top-3 right-3 rounded-chip bg-notice px-2 py-1 text-xs font-bold text-white">
-            SAMPLE
-          </span>
-        )}
+    <article className="relative flex flex-col gap-4">
+      <div className="relative overflow-hidden">
+        <PropertyPhoto property={property} className="aspect-[3/2]" tone="night" />
+        {property.sample && <SampleTag />}
       </div>
-
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex flex-col gap-1">
-          <span className="w-fit rounded-chip bg-available-bg px-2 py-0.5 text-xs font-semibold text-available">
-            {offer.availabilityText}
-          </span>
-          <h3 className="font-heading text-xl leading-7 font-extrabold text-navy [font-stretch:88%]">
-            <Link href={`/properties/${property.slug}`} className="after:absolute after:inset-0">
-              {property.name}
-            </Link>
-          </h3>
-          <span className="text-sm text-muted">{location}</span>
-        </div>
-
-        <div className="flex flex-col">
-          {property.offers.map((o) => (
-            <span key={o.deal} className="text-[17px] font-bold text-ink">
-              {o.priceText}
-              {property.offers.length > 1 && (
-                <span className="ml-1.5 text-sm font-normal text-muted">{o.deal === "lease" ? "to let" : "to buy"}</span>
-              )}
-            </span>
-          ))}
-        </div>
-
-        {keyFacts.length > 0 && (
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-control border border-line bg-line">
-            {keyFacts.map((fact) => (
-              <div key={fact.key} className="flex flex-col bg-white px-3 py-2">
-                <dt className="text-[11px] font-semibold tracking-[0.6px] text-muted uppercase">{fact.headlineLabel}</dt>
-                <dd className={fact.label === "not_yet_checked" ? "text-sm text-fit-grey" : "font-semibold text-ink"}>
-                  {fact.display}
-                  {fact.key === "floor_area" && typeof fact.value === "number" && (
-                    <span className="block text-xs font-normal text-muted">{squareFeet(fact.value)}</span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <div className="mt-auto flex flex-col gap-3 border-t border-line-soft pt-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-lb text-xs font-bold text-lb-deep">Facts checked by LuxuryBoma</span>
-            <ProvenanceBar facts={property.facts} compact />
-          </div>
-          {/* Above the card-wide link, so it opens WhatsApp rather than the property page. */}
-          <div className="relative z-10 flex gap-2">
-            <a
-              href={whatsappLink(whatsapp, siteName, property)}
-              className="flex min-h-11 flex-1 items-center justify-center rounded-control bg-blue px-3 text-[15px] font-bold text-white hover:bg-blue-hover"
-            >
-              WhatsApp
-            </a>
-            <Link
-              href={`/properties/${property.slug}`}
-              tabIndex={-1}
-              className="flex min-h-11 flex-1 items-center justify-center rounded-control border border-line-strong px-3 text-[15px] font-semibold text-navy hover:border-blue"
-            >
-              View details
-            </Link>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-xl font-bold text-white">
+          <Link href={`/properties/${property.slug}`} className="after:absolute after:inset-0 hover:text-sky">
+            {property.name}
+          </Link>
+        </h3>
+        <span className="text-[13px] text-night-muted">{dealSummary(property)}</span>
       </div>
+      <BigFigure fact={factByKey(property, "floor_area")} />
+      <SmallFacts property={property} />
+      <span className="text-sm text-night-muted">
+        {[property.areaLabel, offer.priceText].filter(Boolean).join(" · ")}
+      </span>
+      <ProvenanceBar facts={property.facts} compact onDark />
+      {/* Above the card-wide link, so it opens WhatsApp rather than the godown. */}
+      <a
+        href={whatsappLink(whatsapp, siteName, property)}
+        className="relative z-10 flex min-h-12 items-center justify-center rounded-[2px] bg-sky px-4 text-[15px] font-bold text-night hover:bg-sky-hover"
+      >
+        WhatsApp about {property.name}
+      </a>
     </article>
   );
 }

@@ -5,7 +5,8 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import { createPublicClient } from "@/lib/supabase/public";
 import { availabilityText, formatPrice, type Fact, type PortalProperty, type SpecGroup } from "./listing-model";
 import { MEDIA_BUCKET } from "@/lib/console/media-rules";
-import { SAMPLE_PROPERTIES } from "./sample";
+import type { Industry } from "./fit";
+import { SAMPLE_INDUSTRIES, SAMPLE_PROPERTIES } from "./sample";
 
 // Public reads for a client's portal. They run as `anon`, so row-level
 // security decides what is visible: live properties, their facts and media,
@@ -131,4 +132,54 @@ export async function getPortalListings(siteSlug: string): Promise<PortalPropert
 export async function getPortalProperty(siteSlug: string, propertySlug: string): Promise<PortalProperty | null> {
   const properties = await getPortalListings(siteSlug);
   return properties.find((p) => p.slug === propertySlug) ?? null;
+}
+
+/** The fit-check catalogue is shared by every portal; LuxuryBoma owns it. */
+export const industriesTag = "fit-industries";
+
+async function loadIndustries(): Promise<Industry[]> {
+  if (!supabaseConfigured) return [];
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("industries")
+    .select(
+      "key, name, description, sort_order, industry_requirements ( spec_key, need_text, rule, threshold, fixable, fix_note, sort_order )",
+    )
+    .eq("active", true)
+    .order("sort_order");
+  if (error) throw new Error(`Could not read the industries: ${error.message}`);
+
+  return (data ?? [])
+    .map((row): Industry => ({
+      key: row.key,
+      name: row.name,
+      description: row.description,
+      requirements: row.industry_requirements
+        .toSorted((a, b) => a.sort_order - b.sort_order)
+        .map((r) => ({
+          specKey: r.spec_key,
+          needText: r.need_text,
+          rule: r.rule,
+          threshold: r.threshold,
+          fixable: r.fixable,
+          fixNote: r.fix_note,
+        })),
+    }))
+    .filter((industry) => industry.requirements.length > 0);
+}
+
+/**
+ * Industries a buyer can check a godown against, each with its needs. Empty
+ * until LuxuryBoma enters them, and then the portal hides the fit check. The
+ * sample industries appear only beside the sample godowns, never with real ones.
+ */
+export async function getIndustries(siteSlug: string): Promise<Industry[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(industriesTag);
+
+  const industries = await loadIndustries();
+  if (industries.length > 0) return industries;
+  const listings = await getPortalListings(siteSlug);
+  return listings.some((p) => p.sample) ? SAMPLE_INDUSTRIES : [];
 }

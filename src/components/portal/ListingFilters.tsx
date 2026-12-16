@@ -7,9 +7,18 @@ import { AutoSubmit } from "./AutoSubmit";
 // JavaScript loads; AutoSubmit applies a change as soon as it is picked.
 
 const selectClass =
-  "min-h-11 w-full rounded-control border border-line-strong bg-white px-3 text-[15px] text-ink focus:border-blue focus:outline-2 focus:outline-blue/30";
+  "min-h-12 w-full rounded-[2px] border border-night-control bg-night-raised px-3 text-[15px] font-semibold text-white normal-case tracking-normal focus:border-sky focus:outline-2 focus:outline-sky/30";
 
-export function ListingFilters({ filters, locations }: { filters: Filters; locations: string[] }) {
+export function ListingFilters({
+  filters,
+  locations,
+  industries = [],
+}: {
+  filters: Filters;
+  locations: string[];
+  /** Fit-check industries; the "For use as" choice appears only when there are some. */
+  industries?: { key: string; name: string }[];
+}) {
   const hrefWith = (change: Partial<Filters>) => `/properties${filtersToQuery({ ...filters, ...change })}`;
 
   const dealTab = (deal: Filters["deal"], label: string) => {
@@ -18,8 +27,8 @@ export function ListingFilters({ filters, locations }: { filters: Filters; locat
       <Link
         href={hrefWith({ deal })}
         aria-current={active ? "page" : undefined}
-        className={`flex min-h-11 flex-1 items-center justify-center px-4 text-[15px] font-semibold sm:flex-none ${
-          active ? "bg-navy text-white" : "bg-white text-muted hover:text-blue"
+        className={`flex min-h-12 flex-1 items-center justify-center px-5 text-[15px] font-bold sm:flex-none ${
+          active ? "bg-sky text-night" : "bg-night-raised text-white hover:text-sky"
         }`}
       >
         {label}
@@ -30,7 +39,7 @@ export function ListingFilters({ filters, locations }: { filters: Filters; locat
   return (
     <Form action="/properties" className="flex flex-col gap-3">
       <AutoSubmit />
-      <div className="flex overflow-hidden rounded-control border border-line-strong sm:w-fit" role="group" aria-label="Deal">
+      <div className="flex overflow-hidden rounded-[2px] border border-night-control sm:w-fit" role="group" aria-label="Deal">
         {dealTab(null, "All")}
         {dealTab("lease", "To let")}
         {dealTab("sale", "For sale")}
@@ -39,8 +48,14 @@ export function ListingFilters({ filters, locations }: { filters: Filters; locat
       {/* The area is picked with the chips below. */}
       {filters.location && <input type="hidden" name="location" value={filters.location} />}
 
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[minmax(0,260px)_minmax(0,260px)_auto]">
-        <label className="flex flex-col gap-1 text-xs font-semibold tracking-[0.5px] text-muted uppercase">
+      <div
+        className={`grid grid-cols-2 gap-2.5 ${
+          industries.length > 0
+            ? "md:grid-cols-[minmax(0,240px)_minmax(0,240px)_minmax(0,280px)_auto]"
+            : "md:grid-cols-[minmax(0,260px)_minmax(0,260px)_auto]"
+        }`}
+      >
+        <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase">
           Size
           <select name="size" defaultValue={filters.size ?? ""} className={selectClass}>
             <option value="">Any size</option>
@@ -51,7 +66,7 @@ export function ListingFilters({ filters, locations }: { filters: Filters; locat
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold tracking-[0.5px] text-muted uppercase">
+        <label className="flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase">
           Sort
           <select name="sort" defaultValue={filters.sort} className={selectClass}>
             {SORTS.map((s) => (
@@ -61,10 +76,23 @@ export function ListingFilters({ filters, locations }: { filters: Filters; locat
             ))}
           </select>
         </label>
+        {industries.length > 0 && (
+          <label className="col-span-2 flex flex-col gap-1 text-[11px] font-semibold tracking-[1.4px] text-sky uppercase md:col-span-1">
+            For use as
+            <select name="use" defaultValue={filters.use ?? ""} className={`${selectClass} border-sky`}>
+              <option value="">Any use</option>
+              {industries.map((i) => (
+                <option key={i.key} value={i.key}>
+                  {i.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           type="submit"
           // Changes apply on their own once JavaScript has loaded; the button is the fallback.
-          className="col-span-2 min-h-11 self-end rounded-control bg-blue px-5 text-[15px] font-bold text-white hover:bg-blue-hover md:col-span-1 md:w-fit"
+          className="col-span-2 min-h-12 self-end rounded-[2px] bg-sky px-6 text-[15px] font-bold text-night hover:bg-sky-hover md:col-span-1 md:w-fit"
         >
           Search
         </button>
@@ -81,7 +109,7 @@ export function ListingFilters({ filters, locations }: { filters: Filters; locat
                 href={hrefWith({ location })}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap ${
-                  active ? "border-navy bg-navy text-white" : "border-line-strong bg-white text-muted hover:border-blue hover:text-blue"
+                  active ? "border-sky bg-sky text-night" : "border-night-control text-night-soft hover:border-sky hover:text-sky"
                 }`}
               >
                 {location ?? "All areas"}

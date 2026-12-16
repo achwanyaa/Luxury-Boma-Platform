@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ListingCard } from "@/components/portal/ListingCard";
 import { ListingFilters } from "@/components/portal/ListingFilters";
+import { ListingRow } from "@/components/portal/ListingRow";
 import {
   applyFilters,
   filtersToQuery,
@@ -12,7 +12,8 @@ import {
   parseFilters,
   whatsappLink,
 } from "@/lib/portal/listing-model";
-import { getPortalListings } from "@/lib/portal/listings";
+import { checkFit } from "@/lib/portal/fit";
+import { getIndustries, getPortalListings } from "@/lib/portal/listings";
 import { getSite } from "@/lib/sites";
 
 export const metadata: Metadata = {
@@ -20,54 +21,62 @@ export const metadata: Metadata = {
   description: "Industrial godowns to let and for sale, with every key fact labelled and checked by LuxuryBoma.",
 };
 
+const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
+
 async function Results({ params, searchParams }: PageProps<"/sites/[site]/properties">) {
   const site = getSite((await params).site);
   if (!site) notFound();
 
   const filters = parseFilters(await searchParams);
-  const all = await getPortalListings(site.slug);
+  const [all, industries] = await Promise.all([getPortalListings(site.slug), getIndustries(site.slug)]);
   const results = applyFilters(all, filters);
+  const industry = industries.find((i) => i.key === filters.use);
   const filtered = hasActiveFilters(filters);
+  const sample = all.some((p) => p.sample);
 
   return (
     <>
-      <section className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-4 px-5 pt-7 pb-5">
-          <ListingFilters key={filtersToQuery(filters)} filters={filters} locations={locations(all)} />
+      <section className={`${wrap} flex flex-col gap-6 pt-12 pb-8`}>
+        <div className="flex flex-col gap-2">
+          <span className="text-[11px] font-semibold tracking-[1.4px] text-night-muted uppercase">
+            Godowns to let and for sale
+            {sample && <span className="text-night-amber"> · sample data, not real</span>}
+          </span>
+          <h1 className="display text-[56px] leading-[54px] tracking-[-1px] text-white sm:text-[80px] sm:leading-[76px]" aria-live="polite">
+            {results.length} {results.length === 1 ? "godown" : "godowns"}
+            {filtered && <span className="text-night-muted"> {results.length === 1 ? "matches" : "match"}</span>}
+          </h1>
         </div>
+        <ListingFilters
+          key={filtersToQuery(filters)}
+          filters={filters}
+          locations={locations(all)}
+          industries={industries.map(({ key, name }) => ({ key, name }))}
+        />
+        {filtered && (
+          <Link href="/properties" className="flex min-h-11 w-fit items-center text-[15px] font-semibold text-sky hover:text-sky-hover">
+            Clear filters
+          </Link>
+        )}
       </section>
 
-      <section className="mx-auto flex max-w-[1180px] flex-col gap-5 px-5 pt-6 pb-12">
-        {all.some((p) => p.sample) && (
-          <p className="rounded-card bg-notice-bg px-4 py-3 text-sm font-semibold text-notice">
-            Sample godowns for development. None of these figures are real or verified.
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[15px] text-muted" aria-live="polite">
-            <strong className="text-ink">{results.length}</strong> {results.length === 1 ? "godown" : "godowns"}
-            {filtered ? (results.length === 1 ? " matches your search" : " match your search") : " listed"}
-          </p>
-          {filtered && (
-            <Link href="/properties" className="text-[15px] font-semibold text-blue hover:text-blue-hover">
-              Clear filters
-            </Link>
-          )}
-        </div>
-
+      <section className={`${wrap} pb-16`}>
         {results.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {results.map((property) => (
-              <ListingCard key={property.slug} property={property} siteName={site.name} whatsapp={site.whatsapp} />
-            ))}
-          </div>
+          results.map((property) => (
+            <ListingRow
+              key={property.slug}
+              property={property}
+              siteName={site.name}
+              whatsapp={site.whatsapp}
+              fit={industry && checkFit(property, industry)}
+            />
+          ))
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-line-strong bg-white p-8">
-            <h2 className="text-[22px] font-extrabold text-navy">
+          <div className="flex flex-col items-start gap-3 border border-dashed border-night-control p-8">
+            <h2 className="text-[22px] font-bold text-white">
               {all.length === 0 ? "No godowns are listed yet" : "Nothing matches that search"}
             </h2>
-            <p className="max-w-[560px] leading-[25px] text-muted">
+            <p className="max-w-[560px] leading-[25px] text-night-soft">
               {all.length === 0
                 ? "We list a godown only after LuxuryBoma has visited the site and checked its facts. Tell us what you need and we'll let you know when one is ready."
                 : "Try a different size or location, or tell us what you need. We may have space coming up that isn't listed yet."}
@@ -75,14 +84,14 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
             <div className="flex flex-wrap gap-2.5">
               <a
                 href={whatsappLink(site.whatsapp, site.name)}
-                className="flex min-h-11 items-center rounded-control bg-blue px-4 text-[15px] font-bold text-white hover:bg-blue-hover"
+                className="flex min-h-12 items-center rounded-[2px] bg-sky px-5 text-[15px] font-bold text-night hover:bg-sky-hover"
               >
                 Tell us what you need
               </a>
               {filtered && (
                 <Link
                   href="/properties"
-                  className="flex min-h-11 items-center rounded-control border border-line-strong bg-white px-4 text-[15px] font-semibold text-navy hover:border-blue"
+                  className="flex min-h-12 items-center rounded-[2px] border border-night-border px-5 text-[15px] font-bold text-white hover:border-sky"
                 >
                   See all godowns
                 </Link>
@@ -91,44 +100,40 @@ async function Results({ params, searchParams }: PageProps<"/sites/[site]/proper
           </div>
         )}
       </section>
+
+      <section className="bg-sky text-night">
+        <div className={`${wrap} flex flex-wrap items-center justify-between gap-6 py-10`}>
+          <h2 className="display max-w-[680px] text-[36px] leading-[38px] tracking-[-1px] sm:text-[44px] sm:leading-[46px]">
+            Nothing right yet? Tell us what you need.
+          </h2>
+          <a
+            href={whatsappLink(site.whatsapp, site.name)}
+            className="flex min-h-12 items-center rounded-[2px] bg-night px-5 text-[16px] font-bold text-white hover:bg-night-raised"
+          >
+            WhatsApp us
+          </a>
+        </div>
+      </section>
     </>
   );
 }
 
 function ResultsFallback() {
   return (
-    <section className="mx-auto max-w-[1180px] px-5 py-8" aria-busy="true">
-      <div className="mb-6 h-24 rounded-card bg-white" />
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-[440px] animate-pulse rounded-card border border-line bg-white" />
-        ))}
-      </div>
+    <section className={`${wrap} flex flex-col gap-6 py-12`} aria-busy="true">
+      <div className="h-[76px] w-72 animate-pulse bg-night-raised" />
+      <div className="h-28 animate-pulse bg-night-raised" />
+      {[0, 1].map((i) => (
+        <div key={i} className="h-[320px] animate-pulse bg-night-raised" />
+      ))}
     </section>
   );
 }
 
 export default function PropertiesPage(props: PageProps<"/sites/[site]/properties">) {
   return (
-    <>
-      <section className="blueprint border-b border-line bg-white">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-2 px-5 pt-9 pb-2">
-          <span className="flex items-center gap-2.5 text-xs font-semibold tracking-[1.6px] text-blue uppercase">
-            <span className="h-0.5 w-7 bg-blue" />
-            Properties
-          </span>
-          <h1 className="text-[34px] leading-[40px] font-extrabold tracking-[-0.3px] text-navy sm:text-[40px] sm:leading-[46px]">
-            Godowns to let and for sale
-          </h1>
-          <p className="max-w-[640px] text-[16px] leading-[25px] text-muted">
-            Every number below is labelled with how it was checked: measured on site, taken from the
-            architect&apos;s drawings, or our word only.
-          </p>
-        </div>
-      </section>
-      <Suspense fallback={<ResultsFallback />}>
-        <Results {...props} />
-      </Suspense>
-    </>
+    <Suspense fallback={<ResultsFallback />}>
+      <Results {...props} />
+    </Suspense>
   );
 }

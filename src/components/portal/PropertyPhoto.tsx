@@ -6,10 +6,13 @@ export function PropertyPhoto({
   property,
   index = 0,
   className = "",
+  tone = "light",
 }: {
   property: Pick<PortalProperty, "name" | "reference" | "photos">;
   index?: number;
   className?: string;
+  /** "night" draws the placeholder for the dark portal ground. */
+  tone?: "light" | "night";
 }) {
   const photo = property.photos[index];
   if (photo) {
@@ -23,6 +26,15 @@ export function PropertyPhoto({
         loading="lazy"
         className={`w-full object-cover ${className}`}
       />
+    );
+  }
+
+  if (tone === "night") {
+    return (
+      <div className={`photo-night flex w-full items-end justify-between p-3 ${className}`} aria-hidden="true">
+        <span className="font-mono text-[11px] text-night-muted">{property.reference}</span>
+        <span className="text-[11px] font-semibold tracking-[0.6px] text-night-muted uppercase">Photos to follow</span>
+      </div>
     );
   }
 

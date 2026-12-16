@@ -3,6 +3,7 @@
 // supabase/seed.sql; A2 and B1 are invented to fill the grid. None of these
 // figures are verified, and every page that shows them says so.
 
+import type { Industry, Requirement } from "./fit";
 import type { Fact, PortalProperty } from "./listing-model";
 
 // Drawn placeholders, clearly marked, so the gallery can be checked without real photos.
@@ -174,5 +175,69 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     video: null,
     tourUrl: null,
     sample: true,
+  },
+];
+
+// SAMPLE fit-check industries, copied from supabase/seed.sql (the prototype's
+// thresholds, not verified). Shown only with the sample godowns above, in
+// development, when the database has no industries of its own.
+const POWER_FIX = "Realogic can arrange a power upgrade. Ask for a quote.";
+const DOOR_FIX = "Realogic can add a loading door. Ask for a quote.";
+
+const need = (
+  specKey: string,
+  needText: string,
+  rule: Requirement["rule"],
+  threshold: number | null,
+  fixNote: string | null = null,
+): Requirement => ({ specKey, needText, rule, threshold, fixable: fixNote !== null, fixNote });
+
+export const SAMPLE_INDUSTRIES: Industry[] = [
+  {
+    key: "logistics",
+    name: "Logistics and warehousing",
+    description: "Storage and onward delivery, lots of truck movements",
+    requirements: [
+      need("floor_area", "Floor area of 1,000 m² or more", "minimum", 1000),
+      need("clear_height", "Clear height of 8 m or more", "minimum", 8),
+      need("power_supply", "Power of 100 kVA or more", "minimum", 100, POWER_FIX),
+      need("loading_doors", "At least 2 loading doors", "minimum", 2, DOOR_FIX),
+      need("truck_turning", "Room for a 40 ft truck to turn", "must_have", null),
+    ],
+  },
+  {
+    key: "fmcg",
+    name: "FMCG distribution",
+    description: "Fast-moving goods, high racking, many daily dispatches",
+    requirements: [
+      need("floor_area", "Floor area of 1,500 m² or more", "minimum", 1500),
+      need("clear_height", "Clear height of 8 m or more", "minimum", 8),
+      need("floor_load", "Floor load of 25 kN/m² or more", "minimum", 25),
+      need("power_supply", "Power of 150 kVA or more", "minimum", 150, POWER_FIX),
+      need("loading_doors", "At least 3 loading doors", "minimum", 3, DOOR_FIX),
+    ],
+  },
+  {
+    key: "manufacturing",
+    name: "Light manufacturing",
+    description: "Machinery, workshops and assembly lines",
+    requirements: [
+      need("floor_area", "Floor area of 800 m² or more", "minimum", 800),
+      need("clear_height", "Clear height of 6 m or more", "minimum", 6),
+      need("floor_load", "Floor load of 30 kN/m² or more", "minimum", 30),
+      need("power_supply", "Power of 150 kVA or more", "minimum", 150, POWER_FIX),
+      need("loading_doors", "At least 1 loading door", "minimum", 1, DOOR_FIX),
+    ],
+  },
+  {
+    key: "pharma",
+    name: "Pharmaceuticals",
+    description: "Medicines storage with controlled temperature",
+    requirements: [
+      need("floor_area", "Floor area of 800 m² or more", "minimum", 800),
+      need("temperature_control", "Temperature-controlled storage", "must_have", null),
+      need("power_supply", "Power of 200 kVA or more", "minimum", 200, POWER_FIX),
+      need("clear_height", "Clear height of 6 m or more", "minimum", 6),
+    ],
   },
 ];

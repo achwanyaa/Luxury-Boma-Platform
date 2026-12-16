@@ -47,7 +47,7 @@ export default function PortalLayout({
   params,
 }: LayoutProps<"/sites/[site]">) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-night text-night-ink">
       <Suspense fallback={<HeaderPlaceholder />}>
         <SiteHeader params={params} />
       </Suspense>
@@ -60,62 +60,36 @@ export default function PortalLayout({
 }
 
 function HeaderPlaceholder() {
-  return (
-    <header className="border-b border-line bg-white" aria-hidden="true">
-      <div className="h-[31px] bg-navy" />
-      <div className="h-[61px]" />
-    </header>
-  );
+  return <header className="h-[72px] border-b border-night-line" aria-hidden="true" />;
 }
 
 async function SiteHeader({ params }: { params: Params }) {
   const site = getSite((await params).site);
   if (!site) notFound();
 
-  const navLink =
-    "flex min-h-11 items-center px-2 sm:px-3 text-[15px] font-semibold text-muted hover:text-blue";
+  const navLink = "flex min-h-11 items-center px-2 text-[15px] font-semibold text-white hover:text-sky sm:px-3";
 
   return (
-    <header className="border-b border-line bg-white">
-      <div className="bg-navy text-xs text-[#C9D4E6]">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-x-4 gap-y-1.5 px-5 py-[7px]">
-          <span>
-            <span className="max-sm:hidden">{site.postalAddress} · </span>
-            <a href={site.phoneHref}>{site.phone}</a>
-            <span className="max-sm:hidden"> · {site.email}</span>
-          </span>
-          <span className="font-lb font-semibold text-white">
-            Listings verified by LuxuryBoma
-          </span>
-        </div>
-      </div>
-      <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-2 px-4 py-2 sm:px-5">
-        <Link
-          href="/"
-          aria-label={`${site.name} home`}
-          className="flex flex-col py-1 leading-[1.15]"
-        >
-          <span className="font-wordmark text-[17px] font-extrabold tracking-[0.4px] text-navy">
-            {site.wordmark}
-          </span>
-          <span className="text-[11px] font-semibold tracking-[2px] text-muted">
-            {site.wordmarkSub}
-          </span>
+    <header className="border-b border-night-line">
+      <div className="mx-auto flex min-h-[72px] max-w-[1240px] items-center justify-between gap-2 px-4 sm:px-8">
+        <Link href="/" aria-label={`${site.name} home`} className="flex flex-col py-1 leading-[1.1]">
+          <span className="font-wordmark text-[20px] font-extrabold tracking-[2px] text-white">{site.wordmark}</span>
+          <span className="text-[10px] font-semibold tracking-[3.5px] text-night-muted">{site.wordmarkSub}</span>
         </Link>
         <nav className="flex items-center gap-0.5">
           {/* A Fit check link is added with that page (milestone 5). */}
           <Link href="/properties" className={navLink}>
-            Properties
+            Godowns
           </Link>
-          <Link href="/#what-we-do" className={`${navLink} max-sm:hidden`}>
-            What we do
+          <Link href="/how-we-check" className={`${navLink} max-md:hidden`}>
+            How we check
           </Link>
-          <a href="#contact" className={`${navLink} max-sm:hidden`}>
-            Contact
-          </a>
+          <Link href="/#services" className={`${navLink} max-md:hidden`}>
+            Services
+          </Link>
           <a
             href={`https://wa.me/${site.whatsapp}`}
-            className="ml-1 flex min-h-11 items-center gap-2 rounded-control bg-blue px-3 sm:ml-1.5 sm:px-4 text-[15px] font-bold whitespace-nowrap text-white hover:bg-blue-hover"
+            className="ml-1 flex min-h-11 items-center gap-2 rounded-[2px] bg-sky px-3 text-[15px] font-bold whitespace-nowrap text-night hover:bg-sky-hover sm:ml-2 sm:px-4"
           >
             <ChatIcon />
             WhatsApp<span className="max-sm:hidden"> us</span>
@@ -131,29 +105,32 @@ async function SiteFooter({ params }: { params: Params }) {
   if (!site) notFound();
 
   return (
-    <footer id="contact" className="bg-navy text-white">
-      <div className="mx-auto flex max-w-[1180px] flex-wrap gap-x-10 gap-y-7 px-5 pt-9 pb-7">
+    <footer id="contact" className="border-t border-night-line">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap gap-x-10 gap-y-7 px-5 pt-10 pb-8 sm:px-8">
         <div className="flex flex-[2_1_320px] flex-col gap-2.5">
-          <span className="font-wordmark text-lg font-extrabold tracking-[0.4px] uppercase">
-            {site.legalName}
-          </span>
-          <span className="text-sm leading-[21px] text-[#C9D4E6]">
-            {site.tagline}
-          </span>
+          <span className="font-wordmark text-lg font-extrabold tracking-[0.4px] text-white uppercase">{site.legalName}</span>
+          <span className="text-sm leading-[21px] text-night-muted">{site.tagline}</span>
         </div>
         <div className="flex flex-[1_1_220px] flex-col gap-2 text-sm leading-[21px]">
-          <span className="font-bold">Contact</span>
-          <a href={site.phoneHref}>{site.phone}</a>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
-          <span className="text-[#C9D4E6]">{site.postalAddress}, Kenya</span>
+          <span className="font-bold text-white">Contact</span>
+          <a href={site.phoneHref} className="text-sky hover:text-sky-hover">
+            {site.phone}
+          </a>
+          <a href={`mailto:${site.email}`} className="text-sky hover:text-sky-hover">
+            {site.email}
+          </a>
+          <span className="text-night-muted">{site.postalAddress}, Kenya</span>
         </div>
         <div className="flex flex-[1_1_240px] flex-col gap-2 font-lb text-sm leading-[21px]">
-          <span className="font-bold">Facts verified by LuxuryBoma</span>
-          <span className="text-[#C9D4E6]">Every key fact is labelled with how it was checked.</span>
+          <span className="font-bold text-lb-on-night">Facts checked by LuxuryBoma</span>
+          <span className="text-night-muted">Every key fact is labelled with how it was checked.</span>
+          <Link href="/how-we-check" className="font-semibold text-sky hover:text-sky-hover">
+            How we check
+          </Link>
         </div>
       </div>
-      <div className="border-t border-[#22324F]">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-2 px-5 py-3.5 text-[13px] text-[#C9D4E6]">
+      <div className="border-t border-night-line">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-2 px-5 py-4 text-[13px] text-night-muted sm:px-8">
           <span>© 2026 {site.legalName}</span>
           <span className="font-lb">Powered by LuxuryBoma</span>
         </div>

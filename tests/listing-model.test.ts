@@ -7,6 +7,7 @@ import {
   hasActiveFilters,
   parseFilters,
   provenanceSummary,
+  splitDisplay,
   whatsappLink,
 } from "../src/lib/portal/listing-model";
 import { SAMPLE_PROPERTIES } from "../src/lib/portal/sample";
@@ -14,6 +15,15 @@ import { SAMPLE_PROPERTIES } from "../src/lib/portal/sample";
 const slugs = (list: { slug: string }[]) => list.map((p) => p.slug);
 
 describe("listing wording", () => {
+  it("splits a fact into a large figure and its unit", () => {
+    expect(splitDisplay("1,850 m²")).toEqual({ figure: "1,850", unit: "m²" });
+    expect(splitDisplay("9.5 m")).toEqual({ figure: "9.5", unit: "m" });
+    expect(splitDisplay("2 doors")).toEqual({ figure: "2", unit: "doors" });
+    expect(splitDisplay("200")).toEqual({ figure: "200", unit: "" });
+    expect(splitDisplay("Not yet checked")).toBeNull();
+    expect(splitDisplay("None")).toBeNull();
+  });
+
   it("formats prices, and never shows a number when the price is on request", () => {
     expect(formatPrice(650000, "KES", "month", false)).toBe("KES 650,000 / month");
     expect(formatPrice(68000000, "KES", "total", false)).toBe("KES 68,000,000");
@@ -47,14 +57,18 @@ describe("listing filters", () => {
       deal: null,
       size: null,
       location: null,
+      use: null,
       sort: "newest",
     });
     expect(parseFilters({ deal: ["sale", "lease"], size: "500-1000", sort: "size-asc", location: "Athi River" })).toEqual({
       deal: "sale",
       size: "500-1000",
       location: "Athi River",
+      use: null,
       sort: "size-asc",
     });
+    expect(parseFilters({ use: "fmcg" }).use).toBe("fmcg");
+    expect(parseFilters({ use: "FMCG; drop" }).use).toBeNull();
   });
 
   it("round-trips filters through the address, leaving defaults out", () => {
@@ -63,6 +77,9 @@ describe("listing filters", () => {
     expect(filtersToQuery(filters)).toBe("?deal=lease&size=2000-&sort=size-desc");
     expect(hasActiveFilters(parseFilters({ sort: "size-asc" }))).toBe(false);
     expect(hasActiveFilters(filters)).toBe(true);
+    // Choosing an industry adds each result's fit; it does not narrow the list.
+    expect(filtersToQuery(parseFilters({ use: "fmcg", deal: "sale" }))).toBe("?deal=sale&use=fmcg");
+    expect(hasActiveFilters(parseFilters({ use: "fmcg" }))).toBe(false);
   });
 
   it("filters by deal, size band and location", () => {

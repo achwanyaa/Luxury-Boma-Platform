@@ -31,6 +31,27 @@
   --color-lb-tint: #efebf8;
   --color-lb-muted: #4a4560;
 
+  /* Portal "yard at night" design (Option C, Dec 2026): dark ground, paper
+     sheets for specifications, sky blue for actions. */
+  --color-night: #0b1628;
+  --color-night-raised: #0f1d33;
+  --color-night-line: #24344f;
+  --color-night-control: #3a4b69;
+  --color-night-border: #5b6b86;
+  --color-night-muted: #a9b6cc;
+  --color-night-soft: #d3dcea;
+  --color-night-ink: #eef2f8;
+  --color-sky: #7fb4f5;
+  --color-sky-hover: #a8ccf8;
+  --color-paper: #f2f0ea;
+  --color-paper-line: #d6d0c2;
+  --color-paper-rule: #c9c3b5;
+  /* Fit and sample colours that read on the dark ground */
+  --color-night-fit: #8fd39b;
+  --color-night-amber: #f2c46b;
+  --color-night-red: #f4a09a;
+  --color-lb-on-night: #e2daf5;
+
   --font-sans: var(--font-plex), system-ui, sans-serif;
   --font-heading: var(--font-archivo), system-ui, sans-serif;
   --font-wordmark: var(--font-montserrat), system-ui, sans-serif;
@@ -72,4 +93,24 @@ h2 {
     linear-gradient(rgba(10, 79, 163, 0.07) 1px, transparent 1px),
     linear-gradient(90deg, rgba(10, 79, 163, 0.07) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* The portal's big numbers and display headings: Archivo, condensed. Kept
+   outside Tailwind's layers so it beats the h1/h2 rule above. */
+.display {
+  font-family: var(--font-heading);
+  font-stretch: 68%;
+  font-weight: 800;
+}
+
+/* Stands in for a photo on the dark portal ground. */
+.photo-night {
+  background-color: #16243b;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(127, 180, 245, 0.07) 0,
+    rgba(127, 180, 245, 0.07) 1px,
+    transparent 1px,
+    transparent 12px
+  );
 }

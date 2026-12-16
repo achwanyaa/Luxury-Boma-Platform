@@ -11,7 +11,16 @@ const SEGMENTS = [
   { key: "unchecked", label: "not yet checked", className: "bg-[#C4C8CF]" },
 ] as const;
 
-export function ProvenanceBar({ facts, compact = false }: { facts: Fact[]; compact?: boolean }) {
+export function ProvenanceBar({
+  facts,
+  compact = false,
+  onDark = false,
+}: {
+  facts: Fact[];
+  compact?: boolean;
+  /** Light words, for the dark portal ground and LuxuryBoma's purple band. */
+  onDark?: boolean;
+}) {
   const summary = provenanceSummary(facts);
   if (summary.total === 0) return null;
 
@@ -21,7 +30,7 @@ export function ProvenanceBar({ facts, compact = false }: { facts: Fact[]; compa
   return (
     <div className="flex flex-col gap-1.5 font-lb">
       <div
-        className={`flex overflow-hidden rounded-full bg-line-soft ${compact ? "h-1.5" : "h-2"}`}
+        className={`flex overflow-hidden rounded-full ${onDark ? "bg-white/15" : "bg-line-soft"} ${compact ? "h-1.5" : "h-2"}`}
         role="img"
         aria-label={`${summary.total} facts: ${words}`}
       >
@@ -29,7 +38,7 @@ export function ProvenanceBar({ facts, compact = false }: { facts: Fact[]; compa
           <span key={s.key} className={s.className} style={{ width: `${(summary[s.key] / summary.total) * 100}%` }} />
         ))}
       </div>
-      <span className={`text-lb-muted ${compact ? "text-xs" : "text-[13px]"}`}>{words}</span>
+      <span className={`${onDark ? "text-lb-on-night" : "text-lb-muted"} ${compact ? "text-xs" : "text-[13px]"}`}>{words}</span>
     </div>
   );
 }

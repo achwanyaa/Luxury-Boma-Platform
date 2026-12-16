@@ -26,7 +26,7 @@ Last updated 23 Nov 2026:
 | Supabase project | ref `dlgqgtyiqclyduxkckgi`. API keys work (new `sb_publishable_` / `sb_secret_` format). **7 migrations are applied**: the first 4 on 11 Nov 2026, then on 25 Nov 2026 the video media kind, the public `property-media` bucket (photos and video, staff-only writes) and the private `property-documents` bucket (staff-only, read through 5-minute signed links). The API sees the 14 catalogue rows; anon is refused on clients, staff, buyers, events and audit. The real Realogic `clients` row is in (id `8342d565-ad5d-42e6-8795-d48e669ebcd6`). Types are generated in `src/lib/supabase/database.types.ts`. The repo folder is linked (`npx supabase link`). The current CLI targets a local stack by default: pass `--remote` to `db push` and `gen types`; it uses a temporary login role, so no database password is needed. Security advisor run 18 Nov 2026: 0 errors, 6 warnings still to review. The first admin exists: Tete's auth user has an `lb_admin` staff row (email marked confirmed through the admin API on 18 Nov 2026). Phone sign-in is off, email sign-in is on. |
 | Console | Built (milestone 2). Reachable at **/admin** on every host, and /login goes to its sign-in page: live at **https://realogic-mu.vercel.app/admin** and **/login**; locally at http://realogic.localhost:3000/admin. The old console host names (console.localhost, console.luxuryboma.com) forward to /admin. Pages and actions check the session themselves, and the database refuses staff data without two-factor. |
 | Local env | Keys are in `.env` (git-ignored). `.env.example` is the blank template. |
-| Tests | `npm test`: 157 pass in 11 files (data walls, storage policies, console rules for properties, listings, facts, media, documents and publishing, portal wording). Lint, typecheck and build pass on the Windows machine (25 Nov 2026). `typecheck` runs `next typegen` first so `PageProps`/`LayoutProps` exist on a fresh clone. |
+| Tests | `npm test`: 171 pass in 12 files (16 Dec 2026; 157 in 11 files on 25 Nov) (data walls, storage policies, console rules for properties, listings, facts, media, documents and publishing, portal wording). Lint, typecheck and build pass on the Windows machine (25 Nov 2026). `typecheck` runs `next typegen` first so `PageProps`/`LayoutProps` exist on a fresh clone. |
 | Vercel | Project `realogic` under `achwanyaas-projects` (created 11 Nov 2026; the older `reallogic-demo` is the prototype, not this repo). Local folder is linked (`.vercel/`, git-ignored). The four env vars are set for Production and Preview; `SUPABASE_SECRET_KEY` is Sensitive. Connected to GitHub: every push to `main` deploys to production at **https://realogic-mu.vercel.app** (first good deploy 12 Nov 2026). The other `*-achwanyaas-projects.vercel.app` aliases sit behind Vercel login. `vercel.json` pins the framework to Next.js (the CLI-created project defaulted to "Other"). Deploy through Git, not `vercel deploy` from this folder: the CLI does not read `.gitignore` and can upload `.env` with the source. |
 
 ### Progress log
@@ -63,6 +63,15 @@ Last updated 23 Nov 2026:
 - private documents.
 
 All of it is checked by tests, and the two buckets were checked live with throwaway files. **None of the signed-in screens have been clicked through yet**, because that needs Tete's password and authenticator app.
+
+**Portal redesign ("yard at night", Option C) and the fit check** (16 Dec 2026, at Tete's request, ahead of milestone 5). How:
+
+- Design chosen from three options drawn in a Claude Design canvas: dark ground (`night` tokens), very large condensed figures (`.display`: Archivo at 68% width), a paper-coloured spec sheet (`paper` tokens) and sky blue for actions. Tokens are in `globals.css`; section 11 below lists them. LuxuryBoma elements keep their purple.
+- Restyled: portal header and footer, home, listings (`ListingRow`), the godown page (big key numbers, paper spec sheet, LuxuryBoma band) and the not-found page. New: `/how-we-check` (the six labels, how each counts in a fit, the rules; no independence claim, rule 5).
+- Fit check: rules in `src/lib/portal/fit.ts` exactly as section 10, plus the `maximum` rule the schema allows; 13 tests in `tests/fit.test.ts`. Shown on the godown page (a verdict per industry), at `/properties/[slug]/fit?industry=…` (each need, its result, the label behind it, and a WhatsApp message that names the industry and the gaps to quote for), and on `/properties?use=…` (a verdict on every result; it never hides one). Read with `getIndustries()` in `listings.ts`, cached and tagged `fit-industries`.
+- **The live database has no industries yet** (the seed was never run), so the fit check stays hidden on the live site until LuxuryBoma enters them. The prototype's industries are in `sample.ts` as `SAMPLE_INDUSTRIES` and appear only beside the sample godowns in development. Their thresholds are not verified; Tete to confirm before they go into the database (new migration or SQL).
+- Not done yet: saving a fit result (needs buyer sign-in), a `fitout_requests` table (the quote goes by WhatsApp for now), and a Fit check link in the header (there is no industry-first page; the listings' "For use as" choice does that job).
+- Checked with the sample godowns at desktop and phone widths in the dev server. The home page's existing "encountered URL data during prerendering" notice is unchanged.
 
 **What remains, in order**
 
@@ -125,7 +134,10 @@ src/app/sites/[site]/page.tsx     Portal home: who Realogic is, search, featured
 src/app/sites/[site]/properties/  Listings with filters, and the property page ([slug])
 src/lib/portal/listing-model.ts   Pure rules: filters, sorting, price and availability wording (unit-tested)
 src/lib/portal/listings.ts        Cached public reads of live properties and active listings
-src/lib/portal/sample.ts          SAMPLE godowns for local design work only (PORTAL_SAMPLE_LISTINGS=1)
+src/lib/portal/sample.ts          SAMPLE godowns and fit industries for local design work only (PORTAL_SAMPLE_LISTINGS=1)
+src/lib/portal/fit.ts             Pure fit-check rules and wording (unit-tested)
+src/app/sites/[site]/properties/[slug]/fit/  Fit check for one godown, by industry
+src/app/sites/[site]/how-we-check/  What each label means and the rules (public)
 src/lib/supabase/public.ts        Cookieless anon client for cached public pages
 src/components/portal/            Listing card, filters, provenance bar, photo placeholder, drawing
 src/lib/console/access.ts         Console redirect rule used by the proxy (pure, unit-tested)
@@ -310,6 +322,20 @@ Tokens are in `src/app/globals.css` as Tailwind theme variables; use the utility
 
 - Type: Archivo for headings (font-stretch 88%, weight 700 to 800), IBM Plex Sans for body and numbers (tabular figures), Montserrat 800 only for the REALOGIC wordmark.
 - Shape and texture: radii 3 to 6px (`rounded-chip`, `rounded-control`, `rounded-card`), ruled datasheet grids for key numbers (1px gaps over a border-coloured background), CAD hatch (`.hatch`) for photo placeholders, faint blueprint grid (`.blueprint`) on the hero and map, navy contact strip on top. Content width 1180px. Touch targets at least 44px high.
+
+**Portal "yard at night" (Dec 2026).** The portal now uses a dark ground; the table above still applies to the console and to anything on paper.
+
+| Use | Value | Tailwind name |
+| --- | --- | --- |
+| Page ground, raised panels | `#0B1628`, `#0F1D33` | `night`, `night-raised` |
+| Lines, control borders, button outlines | `#24344F`, `#3A4B69`, `#5B6B86` | `night-line`, `night-control`, `night-border` |
+| Text: main, soft, muted | `#EEF2F8`, `#D3DCEA`, `#A9B6CC` | `night-ink`, `night-soft`, `night-muted` |
+| Actions (dark text on it) | `#7FB4F5`, hover `#A8CCF8` | `sky`, `sky-hover` |
+| Spec sheet paper, its lines | `#F2F0EA`, `#D6D0C2`, `#C9C3B5` | `paper`, `paper-line`, `paper-rule` |
+| Fit and sample colours on dark | `#8FD39B`, `#F2C46B`, `#F4A09A` | `night-fit`, `night-amber`, `night-red` |
+| LuxuryBoma words on dark or purple | `#E2DAF5` | `lb-on-night` |
+
+- Big numbers and display headings use the `.display` class (Archivo, 68% width, 800). Content width 1240px. Buttons are square-cornered (2px). `BigFigure` sets a fact's figure large and its unit small; an unchecked fact is never enlarged.
 
 **LuxuryBoma elements keep their own identity inside a client's portal:** purple `#4B3A78` (`lb`), deep `#3A2C60` (`lb-deep`), tint `#EFEBF8` (`lb-tint`), Plus Jakarta Sans (`font-lb`). This applies to the provenance pill, the "Verified by LuxuryBoma" card and footer credit.
 
