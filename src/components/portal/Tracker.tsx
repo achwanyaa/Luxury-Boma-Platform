@@ -81,8 +81,11 @@ export function Tracker() {
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
+    // Closing the tab or following a link off the site.
+    window.addEventListener("pagehide", leave);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", leave);
       leave();
     };
   }, [pathname]);
