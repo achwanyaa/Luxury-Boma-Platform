@@ -101,6 +101,7 @@ export function Gallery({
   const tourButton = tourUrl && !(current.kind === "tour" && active) && (
     <button
       type="button"
+      data-track="tour_open"
       onClick={openTour}
       className="flex min-h-11 items-center gap-2 rounded-control bg-white px-4 text-[15px] font-bold text-navy shadow-sm ring-1 ring-line hover:text-blue"
     >
@@ -121,6 +122,7 @@ export function Gallery({
             ) : (
               <button
                 type="button"
+                data-track="video_play"
                 onClick={() => setActive(true)}
                 className="group relative flex size-full items-center justify-center"
                 aria-label={`Play the walkthrough video of ${name}`}
@@ -155,6 +157,7 @@ export function Gallery({
             ) : (
               <button
                 type="button"
+                data-track="tour_open"
                 onClick={() => setActive(true)}
                 className="group relative flex size-full items-center justify-center"
                 aria-label={`Open the 3D tour of ${name}`}

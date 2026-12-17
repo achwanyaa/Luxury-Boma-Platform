@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackAction } from "./Tracker";
 
 // "Book a viewing": composes a message to Realogic's sales team, by WhatsApp
 // (the default) or email, in the visitor's own app. Nothing is sent to or
@@ -61,6 +62,7 @@ export function BookingForm({
       channel === "whatsapp"
         ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
         : `mailto:${email}?subject=${encodeURIComponent(`Viewing: ${propertyName} (ref ${reference})`)}&body=${encodeURIComponent(text)}`;
+    trackAction("viewing_request");
     window.location.href = href;
   }
 

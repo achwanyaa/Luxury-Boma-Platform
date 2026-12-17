@@ -12,6 +12,7 @@ export function MapToggle({ points, missing }: { points: MapPoint[]; missing: nu
       <button
         type="button"
         aria-expanded={open}
+        data-track={open ? undefined : "map_open"}
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-11 w-fit items-center gap-2 text-[15px] font-bold text-sky hover:text-sky-hover"
       >

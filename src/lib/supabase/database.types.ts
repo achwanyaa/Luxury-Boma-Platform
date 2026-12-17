@@ -779,6 +779,54 @@ export type Database = {
           },
         ]
       }
+      page_views: {
+        Row: {
+          client_id: string
+          country: string | null
+          created_at: string
+          device: string
+          id: number
+          kind: string
+          path: string
+          property_id: string | null
+          referrer_host: string | null
+          seconds: number | null
+          source: string
+          view_key: string | null
+          visit_key: string | null
+        }
+        Insert: {
+          client_id: string
+          country?: string | null
+          created_at?: string
+          device?: string
+          id?: number
+          kind: string
+          path: string
+          property_id?: string | null
+          referrer_host?: string | null
+          seconds?: number | null
+          source?: string
+          view_key?: string | null
+          visit_key?: string | null
+        }
+        Update: {
+          client_id?: string
+          country?: string | null
+          created_at?: string
+          device?: string
+          id?: number
+          kind?: string
+          path?: string
+          property_id?: string | null
+          referrer_host?: string | null
+          seconds?: number | null
+          source?: string
+          view_key?: string | null
+          visit_key?: string | null
+        }
+        Relationships: []
+      }
       properties: {
         Row: {
           address: string | null

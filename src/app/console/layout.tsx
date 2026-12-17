@@ -45,6 +45,9 @@ async function StaffNav() {
         <Link href={adminPath("/leads")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
           Leads
         </Link>
+        <Link href={adminPath("/analytics")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
+          Analytics
+        </Link>
         {!staff.clientId && (
           <Link href={adminPath("/market-rates")} className="flex min-h-11 items-center px-2 font-semibold text-body hover:text-lb">
             Market rates

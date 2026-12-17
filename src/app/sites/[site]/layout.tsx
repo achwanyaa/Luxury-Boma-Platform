@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CurrencyProvider, CurrencySelect, FxBridge } from "@/components/portal/Currency";
+import { Tracker } from "@/components/portal/Tracker";
 import { getFxTable } from "@/lib/portal/fx";
 import { getSite, SITES } from "@/lib/sites";
 
@@ -63,6 +64,9 @@ export default function PortalLayout({
         </Suspense>
         {/* Vercel Web Analytics: page views, referrers, countries and devices, counted without cookies. */}
         <Analytics />
+        <Suspense fallback={null}>
+          <Tracker />
+        </Suspense>
       </div>
     </CurrencyProvider>
   );

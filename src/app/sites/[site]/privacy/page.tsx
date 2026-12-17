@@ -38,9 +38,11 @@ async function Privacy({ params }: PageProps<"/sites/[site]/privacy">) {
           WhatsApp or your email app. The message reaches us only if you send it.
         </li>
         <li>
-          <b>Visit statistics.</b> We use Vercel Web Analytics to count page views, the pages visited, the site you came
-          from, your country and your type of device. It sets no cookies and does not identify you; visits are counted in
-          aggregate.
+          <b>Visit statistics.</b> We count visits ourselves and with Vercel Web Analytics: the pages and listings
+          viewed, how long a page stays open, which contact buttons are tapped, the site you came from, your country and
+          your type of device. Neither sets cookies or keeps your IP address, and nothing we keep identifies you. To group
+          the pages of one visit, your browser holds a random number until you close the tab. If your browser asks
+          sites not to track it (Do Not Track or Global Privacy Control), we don&apos;t count your visit.
         </li>
         <li>
           <b>Your currency choice</b> is remembered in your own browser, on your device. We never receive it.

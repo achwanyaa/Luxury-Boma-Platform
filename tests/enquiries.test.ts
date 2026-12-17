@@ -126,3 +126,21 @@ describe("exact location", () => {
     expect([Number(point.area_lat), Number(point.area_lng)]).toEqual([-1.15, 36.96]);
   });
 });
+
+describe("page views", () => {
+  it("are readable only by the client's staff and LuxuryBoma, and writable by nobody but the server", async () => {
+    await db.query(
+      `insert into public.page_views (client_id, property_id, kind, path) values ($1, $2, 'view', '/properties/a-live'), ($3, null, 'view', '/')`,
+      [A, A_LIVE, B],
+    );
+    const staffSees = await as(db, staffA, (tx) => rows<{ client_id: string }>(tx, `select client_id from public.page_views`));
+    expect(staffSees.map((r) => r.client_id)).toEqual([A]);
+    const adminSees = await as(db, lbAdmin, (tx) => rows(tx, `select id from public.page_views`));
+    expect(adminSees.length).toBe(2);
+    await expect(as(db, anon, (tx) => tx.query(`select id from public.page_views`))).rejects.toThrow();
+    await expect(
+      as(db, staffA, (tx) => tx.query(`insert into public.page_views (client_id, kind, path) values ($1, 'view', '/')`, [A])),
+    ).rejects.toThrow();
+    await expect(as(db, lbAdmin, (tx) => tx.query(`delete from public.page_views`))).rejects.toThrow();
+  });
+});
