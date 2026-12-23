@@ -18,7 +18,8 @@ import { SAMPLE_INDUSTRIES, SAMPLE_PROPERTIES } from "./sample";
 
 // Public reads for a client's portal. They run as `anon`, so row-level
 // security decides what is visible: live properties, their facts and media,
-// and active listings only. Results are cached for a few minutes and tagged
+// and active listings only. anon holds rights to these columns alone, so a new
+// column here needs a grant in a migration first. Results are cached for a few minutes and tagged
 // so the console can refresh them when it publishes (revalidateTag).
 
 export const listingsTag = (siteSlug: string) => `portal-listings:${siteSlug}`;
@@ -33,9 +34,9 @@ function sampleListingsEnabled() {
 }
 
 const PROPERTY_SELECT = `
-  id, slug, reference, name, property_type, area_label, near, area_lat, area_lng, site_visited_on, published_at,
+  id, slug, reference, name, property_type, area_label, near, area_lat, area_lng, published_at,
   listings ( deal, price, currency, price_period, price_on_request, available_from, availability_note, description, status ),
-  spec_values ( spec_key, space_id, display_value, value_number, value_boolean, label, method, source, checked_on ),
+  spec_values ( spec_key, space_id, display_value, value_number, value_boolean, label ),
   media ( kind, url, file_path, caption, is_main, sort_order )
 `;
 
@@ -101,9 +102,6 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
             display: v.display_value!.trim(),
             value: v.value_number ?? v.value_boolean ?? null,
             label: v.label as Provenance,
-            method: v.method,
-            source: v.source,
-            checkedOn: v.checked_on,
             sortOrder: def.sort_order,
           };
         })
@@ -119,7 +117,6 @@ async function loadProperties(siteSlug: string): Promise<PortalProperty[]> {
         areaLabel: row.area_label,
         near: row.near,
         areaPoint: roundedPoint(row.area_lat, row.area_lng),
-        siteVisitedOn: row.site_visited_on,
         publishedAt: row.published_at,
         offers,
         facts,

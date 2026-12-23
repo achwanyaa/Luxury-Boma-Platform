@@ -22,9 +22,7 @@ const SAMPLE_PHOTOS = [
   samplePhoto(5, "Office"),
 ];
 
-const DRAWING = "Drawing A-101 rev C, Sketch3D Ltd (developer's architect)";
-
-type Row = [key: string, display: string, value: number | boolean | null, label: Fact["label"], source?: string, method?: string];
+type Row = [key: string, display: string, value: number | boolean | null, label: Fact["label"]];
 
 const CATALOGUE: Record<string, { name: string; group: Fact["group"]; headline: string | null; sort: number }> = {
   plinth_area: { name: "Plinth area", group: "structure", headline: null, sort: 10 },
@@ -53,7 +51,7 @@ const CATALOGUE: Record<string, { name: string; group: Fact["group"]; headline: 
 };
 
 function facts(rows: Row[]): Fact[] {
-  return rows.map(([key, display, value, label, source, method]) => {
+  return rows.map(([key, display, value, label]) => {
     const def = CATALOGUE[key];
     return {
       key,
@@ -63,9 +61,6 @@ function facts(rows: Row[]): Fact[] {
       display,
       value,
       label,
-      source: source ?? (label === "measured" ? "LuxuryBoma" : null),
-      method: method ?? null,
-      checkedOn: label === "measured" ? "2026-10-21" : label === "from_drawings" ? "2026-10-22" : null,
       sortOrder: def.sort,
     };
   });
@@ -80,7 +75,6 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     areaLabel: "Mombasa Road, Nairobi",
     near: "near Syokimau",
     areaPoint: { lat: -1.38, lng: 36.93 },
-    siteVisitedOn: "2026-10-21",
     publishedAt: "2026-10-25T09:00:00Z",
     offers: [
       {
@@ -96,20 +90,20 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
       },
     ],
     facts: facts([
-      ["plinth_area", "2,140 m²", 2140, "from_drawings", DRAWING],
-      ["floor_area", "1,850 m²", 1850, "measured", undefined, "Laser measure, 14 points"],
-      ["mezzanine_area", "220 m²", 220, "from_drawings", DRAWING],
-      ["clear_height", "9.5 m", 9.5, "measured", undefined, "Laser measure, lowest of 6 bays"],
-      ["floor_load", "30 kN/m²", 30, "from_drawings", "Slab design note S-201 rev A, structural engineer for Sketch3D Ltd"],
-      ["mezzanine_load", "Not yet checked", null, "not_yet_checked", "Waiting for the structural engineer's note."],
-      ["loading_doors", "2 doors", 2, "measured", undefined, "Tape measure. Each 4.5 × 5 m."],
-      ["yard_area", "900 m²", 900, "from_drawings", DRAWING],
-      ["truck_turning", "Fits a 40 ft truck", true, "indicative", undefined, "Estimated from the yard layout on A-101."],
-      ["gate_width", "7.0 m", 7, "measured", undefined, "Tape measure"],
-      ["power_supply", "200 kVA", 200, "declared", "Stated by Realogic by email. Not yet checked."],
-      ["water_storage", "50,000 litres", 50000, "declared", "Stated by Realogic by email. Not yet checked."],
-      ["temperature_control", "None", false, "measured", undefined, "No cooling plant on site"],
-      ["nema_licence", "No record found", null, "not_found", "A missing record does not mean all is clear.", "NEMA public register searched"],
+      ["plinth_area", "2,140 m²", 2140, "from_drawings"],
+      ["floor_area", "1,850 m²", 1850, "measured"],
+      ["mezzanine_area", "220 m²", 220, "from_drawings"],
+      ["clear_height", "9.5 m", 9.5, "measured"],
+      ["floor_load", "30 kN/m²", 30, "from_drawings"],
+      ["mezzanine_load", "Not yet checked", null, "not_yet_checked"],
+      ["loading_doors", "2 doors", 2, "measured"],
+      ["yard_area", "900 m²", 900, "from_drawings"],
+      ["truck_turning", "Fits a 40 ft truck", true, "indicative"],
+      ["gate_width", "7.0 m", 7, "measured"],
+      ["power_supply", "200 kVA", 200, "declared"],
+      ["water_storage", "50,000 litres", 50000, "declared"],
+      ["temperature_control", "None", false, "measured"],
+      ["nema_licence", "No record found", null, "not_found"],
     ]),
     photos: SAMPLE_PHOTOS,
     floorPlans: [samplePhoto(6, "Ground floor plan")],
@@ -125,7 +119,6 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     areaLabel: "Mombasa Road, Nairobi",
     near: "near Syokimau",
     areaPoint: { lat: -1.39, lng: 36.93 },
-    siteVisitedOn: "2026-10-21",
     publishedAt: "2026-10-26T09:00:00Z",
     offers: [
       {
@@ -152,9 +145,9 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     facts: facts([
       ["floor_area", "920 m²", 920, "measured"],
       ["clear_height", "8.0 m", 8, "measured"],
-      ["floor_load", "25 kN/m²", 25, "from_drawings", DRAWING],
+      ["floor_load", "25 kN/m²", 25, "from_drawings"],
       ["loading_doors", "1 door", 1, "measured"],
-      ["yard_area", "450 m²", 450, "from_drawings", DRAWING],
+      ["yard_area", "450 m²", 450, "from_drawings"],
       ["power_supply", "Not yet checked", null, "not_yet_checked"],
     ]),
     photos: [],
@@ -171,7 +164,6 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     areaLabel: "Athi River, Machakos",
     near: "off Namanga Road",
     areaPoint: { lat: -1.45, lng: 36.98 },
-    siteVisitedOn: "2026-11-02",
     publishedAt: "2026-11-04T09:00:00Z",
     offers: [
       {
@@ -186,12 +178,12 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
       },
     ],
     facts: facts([
-      ["floor_area", "3,200 m²", 3200, "from_drawings", DRAWING],
-      ["clear_height", "11 m", 11, "from_drawings", DRAWING],
-      ["floor_load", "40 kN/m²", 40, "from_drawings", DRAWING],
-      ["loading_doors", "4 doors", 4, "from_drawings", DRAWING],
-      ["yard_area", "1,600 m²", 1600, "from_drawings", DRAWING],
-      ["power_supply", "315 kVA", 315, "declared", "Stated by Realogic. Not yet checked."],
+      ["floor_area", "3,200 m²", 3200, "from_drawings"],
+      ["clear_height", "11 m", 11, "from_drawings"],
+      ["floor_load", "40 kN/m²", 40, "from_drawings"],
+      ["loading_doors", "4 doors", 4, "from_drawings"],
+      ["yard_area", "1,600 m²", 1600, "from_drawings"],
+      ["power_supply", "315 kVA", 315, "declared"],
     ]),
     photos: [],
     floorPlans: [],
@@ -207,7 +199,6 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     areaLabel: "Kilimani, Nairobi",
     near: "off Argwings Kodhek Road",
     areaPoint: { lat: -1.29, lng: 36.79 },
-    siteVisitedOn: "2026-11-10",
     publishedAt: "2026-11-12T09:00:00Z",
     offers: [
       {
@@ -254,7 +245,6 @@ export const SAMPLE_PROPERTIES: PortalProperty[] = [
     areaLabel: "Ruiru, Kiambu",
     near: "near Kamakis",
     areaPoint: { lat: -1.15, lng: 36.96 },
-    siteVisitedOn: "2026-11-15",
     publishedAt: "2026-11-16T09:00:00Z",
     offers: [
       {

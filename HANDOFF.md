@@ -96,6 +96,12 @@ All of it is checked by tests, and the two buckets were checked live with throwa
 
 **Console analytics** (17 Dec 2026, Tete's request): `Tracker.tsx` in the portal layout sends a beacon to `POST /t` (`src/app/sites/[site]/t/route.ts`) for each page view, its time on page (sent when the tab is hidden or the visitor moves on), and taps on WhatsApp, call and email links, the viewing form, the map, the 3D tour and the video (`data-track` attributes). The route skips robots and link previews, keeps no IP address or browser string, takes the country from Vercel's `x-vercel-ip-country` header, and writes `page_views` with the secret key (browsers have no rights on it). A random visit key lives in the tab's sessionStorage to group a visit; Do Not Track and Global Privacy Control are honoured. `/admin/analytics` (`analytics-model.ts`, tested) shows visits, pages per visit, contact taps and rate, median time on page, leads logged, visits a day, listings (views, time, WhatsApp, calls), sources, countries, devices, top pages and taps; sales staff see a simpler version. Vercel Web Analytics stays on as a second view. No automatic deletion yet: add a retention job (for example 13 months) when the table grows.
 
+**Public reads match the portal** (23 Dec 2026, from the security review). `20261223000100` is **written and tested but not applied yet**. Order matters: deploy the code first (the portal no longer asks for visit dates, methods, sources or check dates), then apply it, or the listings query is refused.
+
+- `anon` reads only the columns the portal uses, and never unchecked or not-found facts. A new column in `PROPERTY_SELECT` (`listings.ts`) needs a grant in a migration first; a test checks this.
+- `properties`, `spec_values`, `spec_value_history` and `documents` give signed-in accounts staff rows only (own client or LuxuryBoma, with two-factor). Buyers must read listings through the public client, as the portal already does.
+- Documents marked "signed in" reach nobody but staff until buyer accounts get a server read that checks visibility and leaves out the note.
+
 **What remains, in order**
 
 The console build now follows `PLAN-CONSOLE.md` (25 Nov 2026): it sets the step order, adds the video walkthrough and storage buckets, and ends with the Rafiki godown going live. Read it before item 2 below.

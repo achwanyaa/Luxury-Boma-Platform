@@ -14,9 +14,6 @@ const fact = (key: string, value: Fact["value"], label: Fact["label"] = "measure
   display: String(value),
   value,
   label,
-  method: null,
-  source: null,
-  checkedOn: null,
   sortOrder: 0,
 });
 

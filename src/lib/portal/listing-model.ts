@@ -39,9 +39,6 @@ export type Fact = {
   display: string;
   value: number | boolean | null;
   label: Provenance;
-  method: string | null;
-  source: string | null;
-  checkedOn: string | null;
   sortOrder: number;
 };
 
@@ -71,7 +68,6 @@ export type PortalProperty = {
   near: string | null;
   /** The area's centre, rounded to about a kilometre. Never the exact spot. */
   areaPoint: { lat: number; lng: number } | null;
-  siteVisitedOn: string | null;
   publishedAt: string | null;
   offers: Offer[];
   facts: Fact[];

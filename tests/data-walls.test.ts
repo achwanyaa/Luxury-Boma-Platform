@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { anon, as, createDatabase, rows, user } from "./helpers/db";
@@ -144,8 +146,7 @@ describe("every table is walled", () => {
 });
 
 describe("one client cannot read another client's data", () => {
-  // Live properties, their facts and active listings are public by design, so the
-  // wall is: staff of one client see no more of another client than a stranger does.
+  // Active listings and live media are public by design, so the wall is: staff of one client see no more of another client than a stranger does.
   it.each(CLIENT_TABLES)("client A's staff see nothing of client B beyond the public in %s", async (table) => {
     expect(await visibleRows(table, B, staffA)).toBe(await visibleRows(table, B, stranger));
   });
@@ -167,7 +168,7 @@ describe("one client cannot read another client's data", () => {
       expect(await visibleRows(table, A, staffA), table).toBeGreaterThan(0);
     }
     expect(await visibleRows("properties", A, staffA)).toBe(2);
-    expect(await visibleRows("properties", A, stranger)).toBe(1);
+    expect(await visibleRows("properties", A, stranger)).toBe(0);
   });
 
   it("lets staff see their own client's drafts, bookings, leads and buyers, and only those", async () => {
@@ -177,7 +178,7 @@ describe("one client cannot read another client's data", () => {
       leads: await rows<{ notes: string }>(tx, "select notes from public.leads"),
       buyers: await rows<{ full_name: string }>(tx, "select full_name from public.buyer_profiles"),
     }));
-    expect(seen.properties).toEqual([A_LIVE, A_DRAFT, B_LIVE].sort());
+    expect(seen.properties).toEqual([A_LIVE, A_DRAFT].sort());
     expect(seen.bookings).toEqual([{ client_id: A }]);
     expect(seen.leads).toEqual([{ notes: "Wants 2 loading doors" }]);
     expect(seen.buyers).toEqual([{ full_name: "Buyer of A" }]);
@@ -192,14 +193,14 @@ describe("one client cannot read another client's data", () => {
     expect(changed).toBe(0);
   });
 
-  it("treats a staff account without two-factor sign-in as an ordinary visitor", async () => {
+  it("shows a staff account without two-factor sign-in no staff data", async () => {
     const weak = user(STAFF_A, { twoFactor: false });
     const seen = await as(db, weak, async (tx) => ({
       properties: (await rows<{ id: string }>(tx, "select id from public.properties")).map((r) => r.id).sort(),
       bookings: await rows(tx, "select id from public.bookings"),
       leads: await rows(tx, "select id from public.leads"),
     }));
-    expect(seen.properties).toEqual([A_LIVE, B_LIVE].sort());
+    expect(seen.properties).toEqual([]);
     expect(seen.bookings).toEqual([]);
     expect(seen.leads).toEqual([]);
   });
@@ -217,13 +218,13 @@ describe("the public sees only what is live", () => {
     expect(seen.listings).toEqual([A_LISTING, B_LISTING].sort());
   });
 
-  it("keeps documents behind sign-in and staff-only documents with staff", async () => {
+  it("keeps documents with staff unless they are marked public", async () => {
     const titles = (caller: Parameters<typeof as>[1]) =>
       as(db, caller, async (tx) =>
         (await rows<{ title: string }>(tx, "select title from public.documents order by title")).map((r) => r.title),
       );
     expect(await titles(anon)).toEqual([]);
-    expect(await titles(buyerB)).toEqual(["A-101 Ground floor plan"]);
+    expect(await titles(buyerB)).toEqual([]);
     expect(await titles(staffA)).toEqual(["A-101 Ground floor plan", "Internal survey notes"]);
   });
 
@@ -240,6 +241,96 @@ describe("the public sees only what is live", () => {
     expect(client.name).toBe("Client A");
     expect(client).not.toHaveProperty("briefing_recipients");
     expect(client).not.toHaveProperty("licence_status");
+  });
+});
+
+describe("the public API gives no more than the portal shows", () => {
+  const NOTE = "Staff note";
+  // Rolled back by the caller's transaction, so other tests keep their data.
+  const withStaffDetails = <T,>(caller: Parameters<typeof as>[1], fn: (tx: Parameters<Parameters<typeof as>[2]>[0]) => Promise<T>) =>
+    as(db, caller, async (tx) => {
+      const role = caller.kind === "anon" ? "anon" : "authenticated";
+      await tx.exec(`
+        reset role;
+        update public.properties set address = 'Plot 7', latitude = -1.14567, longitude = 36.96123, designed_by = 'Designer' where status = 'live';
+        update public.spec_values set note = '${NOTE}', checked_by = '${LB_EDITOR}' where id = '${A_FACT}';
+        insert into public.spec_values (client_id, property_id, spec_key, display_value, label) values
+          ('${A}', '${A_LIVE}', 'gate_width', 'Not yet checked', 'not_yet_checked'),
+          ('${A}', '${A_LIVE}', 'nema_licence', 'No record found', 'not_found');
+        insert into public.documents (client_id, property_id, title, author, visibility, note) values
+          ('${A}', '${A_LIVE}', 'Brochure', 'Client A', 'public', '${NOTE}');
+        set local role ${role};
+      `);
+      return fn(tx);
+    });
+
+  it.each([
+    ["properties", "address"], ["properties", "latitude"], ["properties", "longitude"],
+    ["properties", "designed_by"], ["properties", "developed_by"], ["properties", "site_visited_on"],
+    ["spec_values", "note"], ["spec_values", "checked_by"], ["spec_values", "reviewed_by"], ["spec_values", "reviewed_at"],
+    ["spec_values", "source"], ["spec_values", "method"], ["spec_values", "document_id"],
+    ["documents", "note"], ["documents", "file_path"],
+    ["spec_value_history", "old_row"], ["spec_value_history", "changed_by"],
+  ])("refuses the public %s.%s", async (table, column) => {
+    await expect(as(db, anon, (tx) => rows(tx, `select ${column} from public.${table}`))).rejects.toThrow(/permission denied/);
+  });
+
+  it("lets the public read every column the portal asks for", async () => {
+    const source = readFileSync(join(__dirname, "..", "src", "lib", "portal", "listings.ts"), "utf8");
+    const select = /const PROPERTY_SELECT = `([^`]+)`/.exec(source)![1];
+    const nested = [...select.matchAll(/(\w+) \(([^)]+)\)/g)].map((m) => [m[1], m[2]]);
+    const own = select.replace(/\w+ \([^)]+\)/g, "").split(",").map((c) => c.trim()).filter(Boolean).join(", ");
+    expect(nested.map(([table]) => table)).toEqual(["listings", "spec_values", "media"]);
+    // The API also reads the columns it filters and joins on.
+    for (const [table, columns] of [["properties", `${own}, client_id, status`], ...nested.map(([t, c]) => [t, `${c}, property_id`])]) {
+      await expect(as(db, anon, (tx) => rows(tx, `select ${columns} from public.${table}`)), table).resolves.toBeDefined();
+    }
+  });
+
+  it("leaves unchecked and not-found facts out for the public, and keeps them for staff", async () => {
+    const keys = (caller: Parameters<typeof as>[1]) =>
+      withStaffDetails(caller, async (tx) =>
+        (await rows<{ spec_key: string }>(tx, `select spec_key from public.spec_values where property_id = '${A_LIVE}' order by spec_key`)).map((r) => r.spec_key),
+      );
+    expect(await keys(anon)).toEqual(["clear_height"]);
+    expect(await keys(staffA)).toEqual(["clear_height", "gate_width", "nema_licence"]);
+    expect(await keys(lbEditor)).toEqual(["clear_height", "gate_width", "nema_licence"]);
+  });
+
+  it("shows the public a public document's entry", async () => {
+    const titles = await withStaffDetails(anon, (tx) => rows(tx, "select title from public.documents"));
+    expect(titles).toEqual([{ title: "Brochure" }]);
+  });
+
+  it.each([
+    ["a stranger", stranger],
+    ["a buyer", buyerA],
+    ["staff without two-factor", user(LB_ADMIN)],
+    ["another client's staff", staffB],
+  ])("gives %s no exact location, notes, history or documents of client A", async (_who, caller) => {
+    const seen = await withStaffDetails(caller, async (tx) => {
+      const found: Record<string, number> = {};
+      for (const table of ["properties", "spec_values", "spec_value_history", "documents"]) {
+        found[table] = (await rows(tx, `select * from public.${table} where client_id = '${A}'`)).length;
+      }
+      return found;
+    });
+    expect(seen).toEqual({ properties: 0, spec_values: 0, spec_value_history: 0, documents: 0 });
+  });
+
+  it.each([["the client's own staff", staffA], ["LuxuryBoma staff", lbEditor]])("still gives %s all of it", async (_who, caller) => {
+    const seen = await withStaffDetails(caller, async (tx) => ({
+      place: await rows(tx, `select address, designed_by from public.properties where id = '${A_LIVE}'`),
+      fact: await rows(tx, `select note, checked_by from public.spec_values where id = '${A_FACT}'`),
+      history: (await rows(tx, `select old_row from public.spec_value_history where spec_value_id = '${A_FACT}'`)).length,
+      notes: await rows(tx, "select note from public.documents where title = 'Brochure'"),
+    }));
+    expect(seen).toEqual({
+      place: [{ address: "Plot 7", designed_by: "Designer" }],
+      fact: [{ note: NOTE, checked_by: LB_EDITOR }],
+      history: 1,
+      notes: [{ note: NOTE }],
+    });
   });
 });
 

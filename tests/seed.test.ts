@@ -9,5 +9,7 @@ it("loads the local sample data on top of the migrations", async () => {
   const [facts] = await as(db, anon, (tx) =>
     rows<{ n: number }>(tx, "select count(*)::int as n from public.spec_values"),
   );
-  expect(facts.n).toBe(14);
+  // 14 facts, less one not yet checked and one not found: the public never gets those.
+  expect(facts.n).toBe(12);
+  expect(await rows(db, "select count(*)::int as n from public.spec_values")).toEqual([{ n: 14 }]);
 });
