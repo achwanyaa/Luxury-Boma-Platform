@@ -8,6 +8,9 @@ function useCanFullscreen() {
   return useSyncExternalStore(noSubscribe, () => Boolean(document.fullscreenEnabled), () => false);
 }
 import type { Photo, Walkthrough } from "@/lib/portal/listing-model";
+import { optimisedPhotoUrl } from "@/lib/portal/photo";
+import { photoAlt } from "@/lib/portal/seo";
+import { StoragePhoto } from "./StoragePhoto";
 
 // The property page gallery: the walkthrough video, the 3D tour, then the
 // photos. The video and the tour are shown as the cover photo with a play
@@ -37,10 +40,11 @@ function CubeIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-function Cover({ src }: { src: string | undefined }) {
+const STAGE_SIZES = "(min-width: 1240px) 1176px, 100vw";
+
+function Cover({ src, alt }: { src: string | undefined; alt: string }) {
   return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- Storage URLs; sized by CSS
-    <img src={src} alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover opacity-80" />
+    <StoragePhoto src={src} alt={alt} sizes={STAGE_SIZES} first className="absolute inset-0 size-full object-cover opacity-80" />
   ) : (
     <span className="hatch absolute inset-0" />
   );
@@ -72,6 +76,7 @@ export function Gallery({
   const stage = useRef<HTMLDivElement>(null);
   const canFullscreen = useCanFullscreen();
   const cover = photos[0]?.url;
+  const coverAlt = photoAlt(name, photos[0]?.caption ?? null, 1);
   const firstPhoto = items.findIndex((i) => i.kind === "photo");
 
   const go = (next: number) => {
@@ -116,7 +121,7 @@ export function Gallery({
         <div className={`w-full ${current.kind === "tour" && active ? "aspect-[3/4] sm:aspect-[16/9]" : "aspect-[4/3] sm:aspect-[16/9]"}`}>
           {current.kind === "video" &&
             (active ? (
-              <video src={current.url} poster={cover} controls autoPlay playsInline className="size-full bg-black object-contain">
+              <video src={current.url} poster={cover && (optimisedPhotoUrl(cover, 1200) ?? cover)} controls autoPlay playsInline className="size-full bg-black object-contain">
                 Your browser can&apos;t play this video.
               </video>
             ) : (
@@ -127,7 +132,7 @@ export function Gallery({
                 className="group relative flex size-full items-center justify-center"
                 aria-label={`Play the walkthrough video of ${name}`}
               >
-                <Cover src={cover} />
+                <Cover src={cover} alt={coverAlt} />
                 <span className="relative flex flex-col items-center gap-2 text-white">
                   <span className="flex size-[72px] items-center justify-center rounded-full bg-blue shadow-lg transition-transform group-hover:scale-105">
                     <PlayIcon size={34} />
@@ -162,7 +167,7 @@ export function Gallery({
                 className="group relative flex size-full items-center justify-center"
                 aria-label={`Open the 3D tour of ${name}`}
               >
-                <Cover src={cover} />
+                <Cover src={cover} alt={coverAlt} />
                 <span className="relative flex flex-col items-center gap-2 text-white">
                   <span className="flex size-[72px] items-center justify-center rounded-full bg-blue shadow-lg transition-transform group-hover:scale-105">
                     <CubeIcon size={32} />
@@ -173,12 +178,12 @@ export function Gallery({
             ))}
 
           {current.kind === "photo" && (
-            // eslint-disable-next-line @next/next/no-img-element -- Storage URLs; sized by CSS
-            <img
+            <StoragePhoto
               key={current.url}
               src={current.url}
-              alt={current.caption ?? `${name}, photo ${photoNumber(index)}`}
-              fetchPriority={index === 0 ? "high" : undefined}
+              alt={photoAlt(name, current.caption, photoNumber(index))}
+              sizes={STAGE_SIZES}
+              first
               className="size-full object-cover"
             />
           )}
@@ -257,13 +262,16 @@ export function Gallery({
                 }`}
               >
                 {item.kind === "photo" ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- Storage URLs; sized by CSS
-                  <img src={item.url} alt="" loading="lazy" className="size-full object-cover" />
+                  <StoragePhoto
+                    src={item.url}
+                    alt={photoAlt(name, item.caption, photoNumber(i))}
+                    sizes="88px"
+                    className="size-full object-cover"
+                  />
                 ) : (
                   <>
                     {cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- Storage URLs; sized by CSS
-                      <img src={cover} alt="" loading="lazy" className="size-full object-cover opacity-70" />
+                      <StoragePhoto src={cover} alt="" sizes="88px" className="size-full object-cover opacity-70" />
                     ) : (
                       <span className="hatch block size-full" />
                     )}

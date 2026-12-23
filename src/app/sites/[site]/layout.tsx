@@ -6,6 +6,9 @@ import { Suspense } from "react";
 import { CurrencyProvider, CurrencySelect, FxBridge } from "@/components/portal/Currency";
 import { Tracker } from "@/components/portal/Tracker";
 import { getFxTable } from "@/lib/portal/fx";
+import { landingPages, landingPath } from "@/lib/portal/landing";
+import { getPortalListings } from "@/lib/portal/listings";
+import { landingHeading, sharePicture } from "@/lib/portal/seo";
 import { getSite, SITES } from "@/lib/sites";
 
 export function generateStaticParams() {
@@ -17,9 +20,13 @@ export async function generateMetadata({
 }: LayoutProps<"/sites/[site]">): Promise<Metadata> {
   const site = getSite((await params).site);
   if (!site) return {};
+  const share = { url: sharePicture(site), width: 1200, height: 630, alt: `${site.name}: godowns, apartments and houses` };
   return {
+    metadataBase: new URL(site.url),
     title: { default: site.name, template: `%s · ${site.name}` },
-    description: "Godowns, apartments and houses to let and for sale in and around Nairobi, from Realogic Properties.",
+    description: `Godowns, apartments and houses to let and for sale in and around Nairobi, from ${site.name}.`,
+    openGraph: { type: "website", siteName: site.name, locale: "en_KE", images: [share] },
+    twitter: { card: "summary_large_image" },
   };
 }
 
@@ -85,14 +92,14 @@ async function SiteHeader({ params }: { params: Params }) {
   const site = getSite((await params).site);
   if (!site) notFound();
 
-  const navLink = "flex min-h-11 items-center px-2 text-[15px] font-semibold text-white hover:text-sky sm:px-3";
+  const navLink = "flex min-h-11 items-center px-1.5 text-[14px] font-semibold text-white hover:text-sky sm:px-3 sm:text-[15px]";
 
   return (
     <header className="border-b border-night-line">
       <div className="mx-auto flex min-h-[72px] max-w-[1240px] items-center justify-between gap-2 px-4 sm:px-8">
         <Link href="/" aria-label={`${site.name} home`} className="flex flex-col py-1 leading-[1.1]">
-          <span className="font-wordmark text-[20px] font-extrabold tracking-[2px] text-white">{site.wordmark}</span>
-          <span className="text-[10px] font-semibold tracking-[3.5px] text-night-muted">{site.wordmarkSub}</span>
+          <span className="font-wordmark text-[18px] font-extrabold tracking-[1.5px] text-white sm:text-[20px] sm:tracking-[2px]">{site.wordmark}</span>
+          <span className="text-[10px] font-semibold tracking-[2.8px] text-night-muted sm:tracking-[3.5px]">{site.wordmarkSub}</span>
         </Link>
         <nav className="flex items-center gap-0.5">
           <Link href="/properties?type=godown" className={navLink}>
@@ -110,9 +117,12 @@ async function SiteHeader({ params }: { params: Params }) {
           <CurrencySelect className="ml-1 max-sm:hidden" />
           <a
             href={`https://wa.me/${site.whatsapp}`}
-            className="ml-1 flex min-h-11 items-center gap-2 rounded-[2px] bg-sky px-3 text-[15px] font-bold whitespace-nowrap text-night hover:bg-sky-hover sm:ml-2 sm:px-4"
+            className="ml-1 flex min-h-11 items-center gap-2 rounded-[2px] bg-sky px-3 text-[14px] font-bold whitespace-nowrap text-night hover:bg-sky-hover sm:ml-2 sm:px-4 sm:text-[15px]"
           >
-            <ChatIcon />
+            {/* No room for the icon beside the word on a phone. */}
+            <span className="max-sm:hidden">
+              <ChatIcon />
+            </span>
             WhatsApp<span className="max-sm:hidden"> us</span>
           </a>
         </nav>
@@ -124,6 +134,8 @@ async function SiteHeader({ params }: { params: Params }) {
 async function SiteFooter({ params }: { params: Params }) {
   const site = getSite((await params).site);
   if (!site) notFound();
+  // The searches that have something to show, so every search page is one tap from any other page.
+  const searches = landingPages(await getPortalListings(site.slug)).slice(0, 12);
 
   return (
     <footer id="contact" className="border-t border-night-line">
@@ -160,6 +172,16 @@ async function SiteFooter({ params }: { params: Params }) {
             Prices in <CurrencySelect />
           </label>
         </div>
+        {searches.length > 0 && (
+          <div className="flex flex-[1_1_220px] flex-col gap-2 text-sm leading-[21px]">
+            <span className="font-bold text-white">Listed now</span>
+            {searches.map((search) => (
+              <Link key={landingPath(search)} href={landingPath(search)} className="text-sky hover:text-sky-hover">
+                {landingHeading(search)}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
       <div className="border-t border-night-line">
         <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-2 px-5 py-4 text-[13px] text-night-muted sm:px-8">

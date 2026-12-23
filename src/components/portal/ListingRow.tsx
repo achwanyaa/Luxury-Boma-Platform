@@ -24,13 +24,17 @@ export function ListingRow({
   return (
     <article className="grid gap-6 border-t border-night-line py-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] md:gap-8">
       <div className="relative overflow-hidden">
-        <PropertyPhoto property={property} className="aspect-[3/2]" tone="night" />
+        <PropertyPhoto property={property} className="aspect-[3/2]" tone="night" sizes="(min-width: 768px) 560px, 100vw" />
         {property.sample && <SampleTag />}
       </div>
       <div className="flex min-w-0 flex-col gap-3.5">
         <div className="flex flex-col gap-1">
           <span className="text-sm text-night-muted">{dealSummary(property)}</span>
-          <h2 className="text-[22px] font-bold text-white">{property.name}</h2>
+          <h2 className="text-[22px] font-bold text-white">
+            <Link href={`/properties/${property.slug}`} className="hover:text-sky">
+              {property.name}
+            </Link>
+          </h2>
           {location && <span className="text-sm text-night-muted">{location}</span>}
         </div>
         <BigFigure fact={shownFact(property, CARD_FACTS[property.type].big)} />

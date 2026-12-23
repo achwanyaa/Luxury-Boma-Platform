@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminPath, consolePathFor, consoleRedirect, LOGIN_ALIASES, SIGN_IN_PATH, sessionLevel } from "@/lib/console/access";
-import { routePrefixForHost } from "@/lib/sites";
+import { landingRewrite } from "@/lib/portal/landing";
+import { movedTo, routePrefixForHost } from "@/lib/sites";
 import { refreshSession } from "@/lib/supabase/session";
 
 // Sends each request to the folder it belongs to and keeps the visitor's
@@ -13,6 +14,13 @@ import { refreshSession } from "@/lib/supabase/session";
 // (src/lib/console/staff.ts).
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // An earlier address (realogic-mu.vercel.app) leads to the same page on the
+  // main one, so search engines and shared links settle on a single address.
+  const main = movedTo(request.headers.get("host"));
+  if (main && (request.method === "GET" || request.method === "HEAD")) {
+    return NextResponse.redirect(new URL(`${pathname}${request.nextUrl.search}`, main), 308);
+  }
 
   if (LOGIN_ALIASES.includes(pathname)) {
     return NextResponse.redirect(new URL(adminPath(SIGN_IN_PATH), request.url), 307);
@@ -30,7 +38,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const prefix = consolePath === null ? hostPrefix : "/console";
-  const inner = consolePath ?? pathname;
+  // /godowns-to-let/ruiru and its like are served by the portal's browse folder.
+  const inner = consolePath ?? (prefix.startsWith("/sites/") ? landingRewrite(pathname) : null) ?? pathname;
   const url = request.nextUrl.clone();
   url.pathname = `${prefix}${inner === "/" ? "" : inner}`;
 

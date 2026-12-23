@@ -16,13 +16,28 @@ import {
 import { FxNote } from "@/components/portal/Currency";
 import { MapToggle } from "@/components/portal/MapToggle";
 import { checkFit } from "@/lib/portal/fit";
+import { canonicalForFilters } from "@/lib/portal/landing";
 import { getIndustries, getPortalListings } from "@/lib/portal/listings";
+import { DEAL_PHRASE } from "@/lib/portal/seo";
 import { getSite } from "@/lib/sites";
 
-export const metadata: Metadata = {
-  title: "Godowns, apartments and houses to let and for sale",
-  description: "Godowns, apartments and houses to let and for sale in and around Nairobi, listed by Realogic Properties.",
-};
+export async function generateMetadata({
+  params,
+  searchParams,
+}: PageProps<"/sites/[site]/properties">): Promise<Metadata> {
+  const site = getSite((await params).site);
+  if (!site) return {};
+  const filters = parseFilters(await searchParams);
+  const what = filters.type ? TYPE_LABEL[filters.type].many : "Godowns, apartments and houses";
+  const deal = filters.deal ? DEAL_PHRASE[filters.deal] : "to let and for sale";
+  const where = filters.location ? `in ${filters.location}` : "in and around Nairobi";
+  return {
+    title: `${what} ${deal} ${where}`,
+    description: `${what} ${deal} ${where}, listed by ${site.name}. See photos, sizes and prices, and ask us on WhatsApp.`,
+    // Filters are views of this list, not pages of their own; the plain searches have their own address.
+    alternates: { canonical: canonicalForFilters(filters, await getPortalListings(site.slug)) },
+  };
+}
 
 const wrap = "mx-auto max-w-[1240px] px-5 sm:px-8";
 

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/portal/JsonLd";
 import { ListingCard } from "@/components/portal/ListingCard";
+import { StoragePhoto } from "@/components/portal/StoragePhoto";
 import {
   applyFilters,
   locations,
@@ -13,6 +16,7 @@ import {
   type PropertyType,
 } from "@/lib/portal/listing-model";
 import { getMarketRates, getPortalListings, type MarketRate } from "@/lib/portal/listings";
+import { siteJsonLd } from "@/lib/portal/seo";
 import { getSite } from "@/lib/sites";
 
 const SERVICES = [
@@ -51,6 +55,16 @@ function spread(rates: MarketRate[], kind: MarketRate["kind"]) {
   return { low, high, asOf, source: rows[0].source, sourceUrl: rows[0].sourceUrl, count: rows.length };
 }
 
+export async function generateMetadata({ params }: PageProps<"/sites/[site]">): Promise<Metadata> {
+  const site = getSite((await params).site);
+  if (!site) return {};
+  return {
+    title: { absolute: `${site.name} | Godowns, apartments and houses in Nairobi` },
+    description: `Godowns (warehouses), apartments and houses to let and for sale in and around Nairobi. Deal directly with ${site.name}: WhatsApp ${site.phone}.`,
+    alternates: { canonical: "/" },
+  };
+}
+
 // The page is cached as a whole: its content is the same for every visitor,
 // and the listings inside refresh with their own cache tag.
 export default async function PortalHome({ params }: PageProps<"/sites/[site]">) {
@@ -70,12 +84,12 @@ export default async function PortalHome({ params }: PageProps<"/sites/[site]">)
 
   return (
     <>
+      <JsonLd data={siteJsonLd(site)} />
       {/* Hero: what Realogic sells, over the newest listing's photo, and the search most visitors came for. */}
       <section className="relative flex min-h-[600px] flex-col">
         {cover ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- Storage URLs; sized by CSS */}
-            <img src={cover.url} alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover" />
+            <StoragePhoto src={cover.url} alt="" sizes="100vw" first className="absolute inset-0 size-full object-cover" />
             {/* Keeps any photo dark enough for the white search bar and heading box to sit on. */}
             <div className="absolute inset-0 bg-night/45" aria-hidden="true" />
           </>

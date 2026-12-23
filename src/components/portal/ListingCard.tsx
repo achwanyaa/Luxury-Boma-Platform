@@ -68,7 +68,7 @@ export function ListingCard({
   return (
     <article className="relative flex flex-col gap-4">
       <div className="relative overflow-hidden">
-        <PropertyPhoto property={property} className="aspect-[3/2]" tone="night" />
+        <PropertyPhoto property={property} className="aspect-[3/2]" tone="night" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
         {property.sample && <SampleTag />}
       </div>
       <div className="flex flex-col gap-1">

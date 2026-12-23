@@ -10,6 +10,7 @@ import { getSite } from "@/lib/sites";
 // phone. Change it whenever that changes (accounts, saved searches, leads).
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Privacy notice",
   description: "What this website collects, why, and your rights under Kenya's Data Protection Act, 2019.",
 };

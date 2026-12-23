@@ -52,7 +52,7 @@ async function FitCheck({ params, searchParams }: Props) {
             </h1>
           </div>
           <Link href={base} className="flex items-center gap-3 border border-night-line py-2 pr-4 pl-2 hover:border-sky">
-            <PropertyPhoto property={property} className="h-12 w-16!" tone="night" />
+            <PropertyPhoto property={property} className="h-12 w-16!" tone="night" sizes="64px" />
             <span className="flex flex-col text-sm">
               <b className="text-white">{property.name}</b>
               <span className="text-sky">Back to the godown</span>

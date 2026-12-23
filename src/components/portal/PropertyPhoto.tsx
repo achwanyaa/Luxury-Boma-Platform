@@ -1,4 +1,6 @@
 import type { PortalProperty } from "@/lib/portal/listing-model";
+import { photoAlt } from "@/lib/portal/seo";
+import { StoragePhoto } from "./StoragePhoto";
 
 // The property's main photo, or the CAD hatch with its reference when no photo
 // has been taken yet.
@@ -7,23 +9,23 @@ export function PropertyPhoto({
   index = 0,
   className = "",
   tone = "light",
+  sizes = "(min-width: 1024px) 600px, 100vw",
 }: {
   property: Pick<PortalProperty, "name" | "reference" | "photos">;
   index?: number;
   className?: string;
   /** "night" draws the placeholder for the dark portal ground. */
   tone?: "light" | "night";
+  /** How wide the photo is shown, so the right copy is loaded. */
+  sizes?: string;
 }) {
   const photo = property.photos[index];
   if (photo) {
     return (
-      // Photos come from the Supabase Storage bucket; a plain img keeps them off
-      // the image optimiser, which would need the host configured.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <StoragePhoto
         src={photo.url}
-        alt={photo.caption ?? property.name}
-        loading="lazy"
+        alt={photoAlt(property.name, photo.caption, index + 1)}
+        sizes={sizes}
         className={`w-full object-cover ${className}`}
       />
     );

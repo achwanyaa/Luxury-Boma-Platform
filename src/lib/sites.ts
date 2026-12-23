@@ -8,6 +8,8 @@
 export type Site = {
   slug: string;
   name: string;
+  /** For page titles, where every letter counts. */
+  shortName: string;
   wordmark: string;
   wordmarkSub: string;
   legalName: string;
@@ -17,8 +19,14 @@ export type Site = {
   whatsapp: string;
   email: string;
   postalAddress: string;
+  /** The same address in parts, for search engines. */
+  address: { postOfficeBoxNumber: string; postalCode: string; addressLocality: string; addressCountry: string };
+  /** The one main address: canonical links, the sitemap and shared previews all use it. No slash at the end. */
+  url: string;
   /** Production domains that serve this portal. */
   domains: string[];
+  /** Earlier public addresses. Visitors to them are sent on to `url`. */
+  formerDomains: string[];
 };
 
 // Branding and contact details will move to the `clients` table (read through
@@ -27,6 +35,7 @@ export const SITES: Record<string, Site> = {
   realogic: {
     slug: "realogic",
     name: "Realogic Properties",
+    shortName: "Realogic",
     wordmark: "REALOGIC",
     wordmarkSub: "PROPERTIES",
     legalName: "Realogic Properties Limited",
@@ -37,7 +46,10 @@ export const SITES: Record<string, Site> = {
     whatsapp: "254725073496",
     email: "realogicacc@gmail.com",
     postalAddress: "P.O. Box 249-00100, Nairobi",
-    domains: [], // Realogic's domain is still to be confirmed.
+    address: { postOfficeBoxNumber: "249", postalCode: "00100", addressLocality: "Nairobi", addressCountry: "KE" },
+    url: "https://www.realogic.co.ke",
+    domains: ["www.realogic.co.ke", "realogic.co.ke"],
+    formerDomains: ["realogic-mu.vercel.app"],
   },
 };
 
@@ -48,6 +60,20 @@ export function getSite(slug: string): Site | undefined {
   return Object.hasOwn(SITES, slug) ? SITES[slug] : undefined;
 }
 
+const hostnameOf = (host: string | null) => (host ?? "").split(":")[0].toLowerCase();
+
+/** The main address to send a visitor on to, when they came to one of a portal's earlier addresses. */
+export function movedTo(host: string | null): string | null {
+  const hostname = hostnameOf(host);
+  return Object.values(SITES).find((site) => site.formerDomains.includes(hostname))?.url ?? null;
+}
+
+/** The portal a request is for, or undefined on the console's and LuxuryBoma's own hosts. */
+export function siteForHost(host: string | null, defaultSite?: string): Site | undefined {
+  const prefix = routePrefixForHost(host, defaultSite);
+  return prefix.startsWith("/sites/") ? getSite(prefix.slice("/sites/".length)) : undefined;
+}
+
 /**
  * The folder a request belongs to, from its Host header.
  *
@@ -56,7 +82,7 @@ export function getSite(slug: string): Site | undefined {
  * the site named in DEFAULT_SITE (realogic unless set otherwise).
  */
 export function routePrefixForHost(host: string | null, defaultSite = "realogic"): string {
-  const hostname = (host ?? "").split(":")[0].toLowerCase();
+  const hostname = hostnameOf(host);
 
   if (CONSOLE_DOMAINS.includes(hostname) || hostname === "console.localhost") return "/console";
   if (LUXURYBOMA_DOMAINS.includes(hostname) || hostname === "luxuryboma.localhost") return "/lb";

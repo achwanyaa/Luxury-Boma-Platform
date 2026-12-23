@@ -9,6 +9,7 @@ import { InvestmentProjection, MortgageCalculator, RentCalculator, type RateOpti
 import { FxNote } from "@/components/portal/Currency";
 import { VerdictTag } from "@/components/portal/FitBits";
 import { Gallery } from "@/components/portal/Gallery";
+import { JsonLd } from "@/components/portal/JsonLd";
 import { OfferPrice } from "@/components/portal/ListingCard";
 import {
   DEAL_LABEL,
@@ -26,6 +27,16 @@ import {
 import { checkFit, type Industry } from "@/lib/portal/fit";
 import { getIndustries, getMarketRates, getPortalProperty, type MarketRate } from "@/lib/portal/listings";
 import { rentPerSqFt, SQ_FT_PER_M2 } from "@/lib/portal/money";
+import {
+  breadcrumbJsonLd,
+  photoAlt,
+  propertyCrumbs,
+  propertyDescription,
+  propertyJsonLd,
+  propertyTitle,
+  shareableUrl,
+  sharePicture,
+} from "@/lib/portal/seo";
 import { getSite, type Site } from "@/lib/sites";
 
 type Props = PageProps<"/sites/[site]/properties/[slug]">;
@@ -36,19 +47,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const property = site ? await getPortalProperty(site.slug, slug) : null;
   if (!site || !property) return { title: "Property not found" };
 
-  const deals = property.offers.map((o) => DEAL_LABEL[o.deal].toLowerCase()).join(" and ");
-  const key = headlineFacts(property)
-    .slice(0, 3)
-    .map((f) => (f.key === "floor_area" || f.key === "built_up_area" ? `${f.display} floor area` : f.display));
-  const description = [`${TYPE_LABEL[property.type].one} ${deals}`, property.areaLabel, ...key].filter(Boolean).join(" · ");
+  const title = propertyTitle(property);
+  const description = propertyDescription(property, site);
+  const main = property.photos[0];
+  const picture = main ? shareableUrl(main.url, site) : null;
   return {
-    title: property.name,
+    title: { absolute: title },
     description,
+    alternates: { canonical: `/properties/${property.slug}` },
     // The main photo is the picture WhatsApp and others show with a shared link.
     openGraph: {
-      title: `${property.name} · ${site.name}`,
+      type: "website",
+      siteName: site.name,
+      locale: "en_KE",
+      title,
       description,
-      images: property.photos.filter((p) => p.url.startsWith("https://")).slice(0, 1).map((p) => ({ url: p.url, alt: p.caption ?? property.name })),
+      images: [picture ? { url: picture, alt: photoAlt(property.name, main.caption, 1) } : { url: sharePicture(site), alt: site.name }],
     },
   };
 }
@@ -245,15 +259,26 @@ async function PropertyDetails({ params }: Pick<Props, "params">) {
   // The area only, never the street address: the exact place is shared at the viewing.
   const location = [property.areaLabel, property.near].filter(Boolean).join(" · ");
   const bigKey = property.type === "godown" ? "floor_area" : "bedrooms";
+  const crumbs = propertyCrumbs(property);
 
   return (
     <>
+      {!property.sample && (
+        <>
+          <JsonLd data={propertyJsonLd(property, site)} />
+          <JsonLd data={breadcrumbJsonLd(site, crumbs)} />
+        </>
+      )}
       <div className={`${wrap} flex flex-col gap-6 pt-6`}>
         <nav aria-label="Breadcrumb" className="text-sm text-night-muted">
-          <Link href={`/properties?type=${property.type}`} className="font-semibold text-sky hover:text-sky-hover">
-            {TYPE_LABEL[property.type].many}
-          </Link>
-          <span className="mx-2">/</span>
+          {crumbs.slice(0, -1).map((crumb) => (
+            <span key={crumb.path}>
+              <Link href={crumb.path} className="font-semibold text-sky hover:text-sky-hover">
+                {crumb.name}
+              </Link>
+              <span className="mx-2">/</span>
+            </span>
+          ))}
           {property.name}
         </nav>
 

@@ -9,6 +9,7 @@ import { getSite } from "@/lib/sites";
 // talk, not contracts; calculators and converted prices are estimates.
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: "Terms of use",
   description: "The terms for using this website, its listings, prices and estimates.",
 };
