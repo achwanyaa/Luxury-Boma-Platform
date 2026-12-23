@@ -15,7 +15,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export async function saveRate(_prev: RateFormState, formData: FormData): Promise<RateFormState> {
   const staff = await requireStaff();
   const input = readRateForm(formData);
-  if (staff.role !== "lb_admin") return { input, errors: {}, message: "Only a LuxuryBoma admin can change market rates." };
+  if (staff.role !== "lb_admin") return { input, errors: {}, message: "Only an admin can change market rates." };
 
   const checked = validateRate(input, today());
   if (!checked.ok) return { input, errors: checked.errors, message: "Check the highlighted fields." };

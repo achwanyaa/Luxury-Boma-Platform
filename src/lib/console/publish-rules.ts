@@ -65,10 +65,10 @@ export function publishCheck(input: PublishInput): PublishCheck {
   const warnings: string[] = [];
 
   if (!PUBLISHERS.includes(input.role)) {
-    blockers.push("Only a LuxuryBoma reviewer or admin can publish. Ask one to review it.");
+    blockers.push("Only a reviewer or admin can publish. Ask one to review it.");
   }
   if (!input.siteVisitedOn) {
-    blockers.push("No site visit date. A property goes live only after LuxuryBoma has visited it for the photos and details.");
+    blockers.push("No site visit date. A property goes live only after someone has visited it for the photos and details.");
   }
   if (!input.listings.some((l) => l.status === "active")) {
     blockers.push("No active listing. Set a to-let or for-sale listing to Active, or the portal won't show it.");
@@ -102,6 +102,6 @@ export function describeStatusError(error: { code?: string; message?: string }):
   if (error.code === "23514" && text.includes("live_needs_site_visit")) {
     return "A property goes live only after a site visit. Add the site visit date first.";
   }
-  if (error.code === "42501") return "Only a LuxuryBoma reviewer or admin can publish a property.";
+  if (error.code === "42501") return "Only a reviewer or admin can publish a property.";
   return "Could not change the status just now. Try again in a minute.";
 }

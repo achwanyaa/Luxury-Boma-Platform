@@ -63,7 +63,7 @@ export async function startEnrolment(): Promise<EnrolState> {
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
     friendlyName: "Authenticator app",
-    issuer: "LuxuryBoma console",
+    issuer: "Realogic console",
   });
   if (error) return { error: "Could not start the set-up. Try again." };
 

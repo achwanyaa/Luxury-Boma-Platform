@@ -15,7 +15,7 @@ export const DOCUMENT_TYPES: Record<string, string> = {
 export type Visibility = "public" | "signed_in" | "staff";
 
 export const VISIBILITY_OPTIONS: { value: Visibility; text: string; help: string }[] = [
-  { value: "staff", text: "LuxuryBoma staff only", help: "Never shown outside the console." },
+  { value: "staff", text: "Admin team only", help: "Never shown outside the console." },
   { value: "signed_in", text: "Signed-in buyers", help: "Buyers who have signed up can open it (once buyer sign-in exists)." },
   { value: "public", text: "Anyone", help: "Anyone viewing the live listing can open it." },
 ];

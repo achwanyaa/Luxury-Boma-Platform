@@ -39,7 +39,7 @@ export async function FactsSection({
           Facts
         </h2>
         <p className="text-sm text-muted">
-          {checked} of {facts.length} have a value. Every change keeps the earlier version, and only LuxuryBoma can edit
+          {checked} of {facts.length} have a value. Every change keeps the earlier version, and only the admin team can edit
           a fact. Use “Not yet checked” rather than a guess.
         </p>
       </div>

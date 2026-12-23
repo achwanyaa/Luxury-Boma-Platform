@@ -12,7 +12,7 @@ type Client = { id: string; name: string };
 function LinkBox({ link }: { link: LinkResult }) {
   const [copied, setCopied] = useState(false);
   if ("error" in link) return <p className={ui.error}>{link.error}</p>;
-  const message = `Your LuxuryBoma console log-in is ready. Open this link within an hour to choose your password, then set up an authenticator app: ${link.url}`;
+  const message = `Your Realogic console log-in is ready. Open this link within an hour to choose your password, then set up an authenticator app: ${link.url}`;
   return (
     <div className="flex flex-col gap-2 rounded-control border border-lb/30 bg-lb-tint/60 p-3">
       <span className="text-sm text-body">
@@ -128,7 +128,7 @@ export function StaffRowForm({ staff }: { staff: StaffView }) {
           </b>
           <span className="text-sm text-muted">
             {staff.displayName && `${staff.email} · `}
-            {sales ? `Sales team, ${staff.clientName ?? "client"}` : "LuxuryBoma"} · two-factor {staff.twoFactor ? "on" : "not set up"} ·{" "}
+            {sales ? `Sales team, ${staff.clientName ?? "client"}` : "Admin team"} · two-factor {staff.twoFactor ? "on" : "not set up"} ·{" "}
             {staff.lastSignIn ? `last signed in ${staff.lastSignIn}` : "never signed in"}
           </span>
         </span>

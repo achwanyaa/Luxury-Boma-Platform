@@ -95,7 +95,7 @@ export async function updateStaff(_prev: string | undefined, formData: FormData)
   if (!target) return "That staff member no longer exists.";
   // A sales team member stays with their client; moving between LuxuryBoma and a client is a new row.
   if ((role === "client_staff") !== (target.role === "client_staff")) {
-    return "Sales team and LuxuryBoma roles can't be swapped. Switch this one off and add them again.";
+    return "Sales team and admin team roles can't be swapped. Switch this one off and add them again.";
   }
   const problem = changeProblem(me.userId, target, { role, active }, all ?? []);
   if (problem) return problem;

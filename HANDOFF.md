@@ -110,6 +110,8 @@ All of it is checked by tests, and the two buckets were checked live with throwa
 - Photos go through `StoragePhoto`, which serves resized copies with Vercel's image service (our `property-media` bucket only; widths and a 31-day life in `next.config.ts`). The Hobby plan includes 5,000 resizes a month. Uploads stay full size.
 - `public/share/<site>.jpg` (1200 × 630) is the preview picture for pages without their own photo. Each new portal needs one; a test checks.
 
+**The console is named Realogic** (23 Dec 2026, Tete's request). Its title, header, sign-in page, staff messages and authenticator label say "Realogic console", and people are the "admin team" (the `lb_*` roles) or the "sales team". Role keys, database rules and stored fact sources are unchanged; the portal footer keeps "Powered by LuxuryBoma". When a second client joins, take the console's name from the signed-in person's client.
+
 **What remains, in order**
 
 The console build now follows `PLAN-CONSOLE.md` (25 Nov 2026): it sets the step order, adds the video walkthrough and storage buckets, and ends with the Rafiki godown going live. Read it before item 2 below.

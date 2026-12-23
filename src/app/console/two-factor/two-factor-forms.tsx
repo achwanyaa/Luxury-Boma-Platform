@@ -68,7 +68,7 @@ export function EnrolApp() {
         </p>
         <Image
           src={qrImageSrc(state.qrCode)}
-          alt="QR code to add the LuxuryBoma console to your authenticator app"
+          alt="QR code to add the Realogic console to your authenticator app"
           width={192}
           height={192}
           unoptimized

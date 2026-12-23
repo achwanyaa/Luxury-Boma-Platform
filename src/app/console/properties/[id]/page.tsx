@@ -96,7 +96,7 @@ async function PropertyHub({ params }: Pick<PageProps<"/console/properties/[id]"
                 Listing
               </h2>
               <p className="text-sm text-muted">
-                One listing per deal. Realogic staff will later be able to change the price, availability and description; the rest stays with LuxuryBoma.
+                One listing per deal. The sales team will later be able to change the price, availability and description; the rest stays with the admin team.
               </p>
             </div>
             {DEALS.map((deal) => {

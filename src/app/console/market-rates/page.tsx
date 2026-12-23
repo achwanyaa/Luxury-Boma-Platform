@@ -36,7 +36,7 @@ async function Rates() {
         <p className={ui.lead}>
           The researched figures behind the portal&apos;s rent calculator and mortgage estimate. The portal labels them as
           estimates and shows each source and date.
-          {!canEdit && " Only a LuxuryBoma admin can change them."}
+          {!canEdit && " Only an admin can change them."}
         </p>
       </div>
       {RATE_KINDS.map((kind) => {

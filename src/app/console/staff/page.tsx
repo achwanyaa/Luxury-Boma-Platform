@@ -71,7 +71,7 @@ async function Staff() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className={ui.h2}>LuxuryBoma</h2>
+        <h2 className={ui.h2}>Admin team</h2>
         <ol className="flex flex-col gap-3">
           {lbStaff.map((s) => (
             <StaffRowForm key={s.id} staff={s} />
@@ -80,7 +80,7 @@ async function Staff() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className={ui.h2}>Clients&apos; sales teams</h2>
+        <h2 className={ui.h2}>Sales team</h2>
         {sales.length === 0 ? (
           <p className="text-body">Nobody yet. Add Realogic&apos;s sales people above with the Sales role.</p>
         ) : (

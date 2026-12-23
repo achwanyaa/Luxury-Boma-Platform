@@ -6,9 +6,9 @@ export type Role = (typeof STAFF_ROLES)[number];
 
 export const ROLE_HELP: Record<Role, string> = {
   lb_admin: "Super admin: everything, including staff and market rates",
-  lb_reviewer: "LuxuryBoma: enters and publishes listings",
-  lb_editor: "LuxuryBoma: enters listings, can't publish",
-  client_staff: "Client sales team: the leads pipeline only",
+  lb_reviewer: "Admin team: enters and publishes listings",
+  lb_editor: "Admin team: enters listings, can't publish",
+  client_staff: "Sales team: the leads pipeline only",
 };
 
 export const MIN_PASSWORD = 10;

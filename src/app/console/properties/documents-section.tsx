@@ -42,7 +42,7 @@ export function DocumentsSection({
           Documents
         </h2>
         <p className="text-sm text-muted">
-          Drawings, reports and certificates behind the facts. Files are private: only LuxuryBoma staff can open them,
+          Drawings, reports and certificates behind the facts. Files are private: only the admin team can open them,
           through a link that works for five minutes. A fact can cite a document as its source.
         </p>
       </div>

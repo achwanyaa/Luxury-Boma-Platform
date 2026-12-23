@@ -193,14 +193,14 @@ function Fields({
       </fieldset>
 
       <fieldset className={section}>
-        <legend className={`${ui.h2} float-left mb-1 w-full`}>Who built it, and our visit</legend>
+        <legend className={`${ui.h2} float-left mb-1 w-full`}>Who built it, and our site visit</legend>
         <div className={group}>
           {field("designed_by", "Designed by", text("designed_by", { placeholder: "Sketch3D Ltd" }))}
           {field("developed_by", "Developed by", text("developed_by"))}
         </div>
         {field(
           "site_visited_on",
-          "LuxuryBoma site visit",
+          "Site visit",
           text("site_visited_on", { type: "date" }),
           "Needed before the property can go live.",
         )}
