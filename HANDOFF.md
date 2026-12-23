@@ -112,6 +112,8 @@ All of it is checked by tests, and the two buckets were checked live with throwa
 
 **The console is named Realogic** (23 Dec 2026, Tete's request). Its title, header, sign-in page, staff messages and authenticator label say "Realogic console", and people are the "admin team" (the `lb_*` roles) or the "sales team". Role keys, database rules and stored fact sources are unchanged; the portal footer keeps "Powered by LuxuryBoma". When a second client joins, take the console's name from the signed-in person's client.
 
+**Browser security headers** (23 Dec 2026, from the security review). `src/lib/security-headers.ts`, wired up in `next.config.ts`, sends a content security policy and related headers on every response: nobody can show our pages in a frame, and a page may load only from our own address, Supabase, OpenStreetMap tiles and the tour hosts in `TOUR_HOSTS`. **Anything new loaded from another address (a script, an embed, a map, an upload target) must be added there, or the browser blocks it.** Inline scripts stay allowed because Next's stricter nonce form would end the portal's caching.
+
 **What remains, in order**
 
 The console build now follows `PLAN-CONSOLE.md` (25 Nov 2026): it sets the step order, adds the video walkthrough and storage buckets, and ends with the Rafiki godown going live. Read it before item 2 below.

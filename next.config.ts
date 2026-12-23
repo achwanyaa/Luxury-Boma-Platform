@@ -1,10 +1,15 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security-headers";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  async headers() {
+    const headers = securityHeaders({ supabaseUrl, dev: process.env.NODE_ENV === "development" });
+    return [{ source: "/:path*", headers }];
+  },
   images: {
     // Only our own public media bucket, so nobody can spend the resizing allowance on other pictures.
     remotePatterns: supabaseUrl
