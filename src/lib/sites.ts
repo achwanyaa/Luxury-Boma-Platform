@@ -41,9 +41,9 @@ export const SITES: Record<string, Site> = {
     legalName: "Realogic Properties Limited",
     tagline:
       "Godowns, apartments and houses to let and for sale, plus fit-out, maintenance, plumbing, electrical and landscaping work.",
-    phone: "+254 725 073 496",
-    phoneHref: "tel:+254725073496",
-    whatsapp: "254725073496",
+    phone: "+254 712 494 974",
+    phoneHref: "tel:+254712494974",
+    whatsapp: "254712494974",
     email: "realogicacc@gmail.com",
     postalAddress: "P.O. Box 249-00100, Nairobi",
     address: { postOfficeBoxNumber: "249", postalCode: "00100", addressLocality: "Nairobi", addressCountry: "KE" },

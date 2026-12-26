@@ -42,8 +42,8 @@ describe("listing wording", () => {
   });
 
   it("builds a WhatsApp link with the property named", () => {
-    const link = whatsappLink("254725073496", "Realogic", { name: "Godown A1", reference: "A1" });
-    expect(link.startsWith("https://wa.me/254725073496?text=")).toBe(true);
+    const link = whatsappLink("254712494974", "Realogic", { name: "Godown A1", reference: "A1" });
+    expect(link.startsWith("https://wa.me/254712494974?text=")).toBe(true);
     expect(decodeURIComponent(link.split("text=")[1])).toBe("Hello Realogic, I'm interested in Godown A1 (ref A1).");
   });
 });

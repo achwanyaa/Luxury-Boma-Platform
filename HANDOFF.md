@@ -306,7 +306,7 @@ Every step below is done (see the progress log in section 2). The only follow-up
 
 1. **Apply the migrations to the Supabase project.** From the repo folder: `npx supabase login`, `npx supabase link --project-ref dlgqgtyiqclyduxkckgi`, `npx supabase db push`. It asks for the database password; ask Tete. If `link` complains about a missing config, run `npx supabase init` first and commit the `supabase/config.toml` it creates. Do not run the seed.
 2. **Check the result.** In the Supabase dashboard run the security advisor and fix anything it reports. Confirm the API sees the tables (`/rest/v1/spec_definitions?select=key` returns the 14 catalogue rows).
-3. **Insert the real Realogic client row** (not the seed's): slug `realogic`, name `Realogic Properties`, legal name `Realogic Properties Limited`, phone `+254 725 073 496`, WhatsApp `254725073496`, email `realogicacc@gmail.com`, postal address `P.O. Box 249-00100, Nairobi, Kenya`, `licence_status` `active`, domain left null until decided.
+3. **Insert the real Realogic client row** (not the seed's): slug `realogic`, name `Realogic Properties`, legal name `Realogic Properties Limited`, phone `+254 712 494 974`, WhatsApp `254712494974`, email `realogicacc@gmail.com`, postal address `P.O. Box 249-00100, Nairobi, Kenya`, `licence_status` `active`, domain left null until decided.
 4. **Create the first admin.** Create Tete's auth user, then insert a `staff_members` row with `role = 'lb_admin'` and `client_id = null`. Use the SQL editor; no screen exists for this.
 5. **Vercel env vars.** Confirm `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `DEFAULT_SITE=realogic` are set for Production and Preview. Vercel reads its own settings, not the local `.env`.
 6. **Generate database types.** `npx supabase gen types typescript --linked > src/lib/supabase/database.types.ts`, then pass `Database` to the three `createClient` helpers.
@@ -351,7 +351,7 @@ Overall verdict, in this order: any "Doesn't meet" -> **Does not fit**; else any
 - Booking, saving a property and viewing documents all require sign-in; after sign-in return the buyer to what they were doing.
 - Booking form: day, morning/afternoon, purpose (first look, technical inspection, with my engineer or contractor, fit-out quote), optional questions. Confirmation says Realogic confirms by WhatsApp or SMS, usually within one working day.
 - Account page: my visits, saved properties, my industry, delete my account and data (must really delete: Data Protection Act 2019).
-- Phone sign-in needs an SMS provider that delivers in Kenya and phone auth switched on in Supabase. No provider is chosen. WhatsApp in v1 is click-to-chat links only (`https://wa.me/254725073496`).
+- Phone sign-in needs an SMS provider that delivers in Kenya and phone auth switched on in Supabase. No provider is chosen. WhatsApp in v1 is click-to-chat links only (`https://wa.me/254712494974`).
 
 ### Realogic backend (staff)
 
