@@ -8,7 +8,7 @@ insert into public.clients
 values (
   '00000000-0000-4000-8000-000000000001', 'realogic', 'Realogic Properties',
   'Realogic Properties Limited', 'realogic.localhost', '+254 712 494 974', '254712494974',
-  'realogicacc@gmail.com', 'P.O. Box 249-00100, Nairobi, Kenya', 'active'
+  'realogicke@gmail.com', 'P.O. Box 249-00100, Nairobi, Kenya', 'active'
 );
 
 insert into public.industries (key, name, description, sort_order) values

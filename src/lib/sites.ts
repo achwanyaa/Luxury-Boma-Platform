@@ -44,7 +44,7 @@ export const SITES: Record<string, Site> = {
     phone: "+254 712 494 974",
     phoneHref: "tel:+254712494974",
     whatsapp: "254712494974",
-    email: "realogicacc@gmail.com",
+    email: "realogicke@gmail.com",
     postalAddress: "P.O. Box 249-00100, Nairobi",
     address: { postOfficeBoxNumber: "249", postalCode: "00100", addressLocality: "Nairobi", addressCountry: "KE" },
     url: "https://www.realogic.co.ke",
